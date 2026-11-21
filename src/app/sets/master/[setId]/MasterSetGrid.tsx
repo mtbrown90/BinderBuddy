@@ -1,13 +1,14 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { RefreshCw, Sparkles, X } from "lucide-react";
+import { Pencil, RefreshCw, Sparkles, X } from "lucide-react";
 import CardTile from "@/components/CardTile";
 import AddCardModal from "@/components/AddCardModal";
+import EditCustomCardModal from "@/components/EditCustomCardModal";
 import type { MasterSetCard } from "@/types";
 import { setIdentityLabel } from "@/lib/collectionGroups";
 import { matchesCardQuery, compareCardNumbers } from "@/lib/cardMatch";
-import { refreshMasterSetPrices, checkForNewCards, removeCardFromMasterSet } from "./actions";
+import { refreshMasterSetPrices, checkForNewCards, removeCardFromMasterSet, updateCustomCard } from "./actions";
 
 type Variation = { key: string; label: string; marketPrice: number | null };
 type FullCard = {
@@ -61,6 +62,7 @@ export default function MasterSetGrid({
   ownedValues,
   ownedPaid,
   searchQuery = "",
+  isAdmin = false,
 }: {
   masterSetId: string;
   cards: MasterSetCard[];
@@ -68,8 +70,10 @@ export default function MasterSetGrid({
   ownedValues: Record<string, number>;
   ownedPaid: Record<string, number>;
   searchQuery?: string;
+  isAdmin?: boolean;
 }) {
   const [open, setOpen] = useState<FullCard | null>(null);
+  const [editing, setEditing] = useState<MasterSetCard | null>(null);
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [sort, setSort] = useState<SortOption>("name-asc");
@@ -266,11 +270,42 @@ export default function MasterSetGrid({
             >
               <X size={12} className="text-ink" />
             </button>
+            {isAdmin && c.external_source === "manual" && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setEditing(c);
+                }}
+                className="absolute top-1 left-8 bg-black/60 rounded-full p-1 opacity-0 group-hover:opacity-100"
+                title="Edit this custom card"
+              >
+                <Pencil size={12} className="text-ink" />
+              </button>
+            )}
           </div>
         ))}
       </div>
       )}
       {open && <AddCardModal card={open} onClose={() => setOpen(null)} />}
+      {editing && (
+        <EditCustomCardModal
+          initial={{
+            name: editing.card_name,
+            setName: editing.set_name ?? "",
+            cardNumber: editing.card_number ?? "",
+            setPrintedTotal: editing.set_printed_total != null ? String(editing.set_printed_total) : "",
+            imageUrl: editing.image_url ?? "",
+            variationType: editing.variation_type,
+            marketPrice: editing.market_price != null ? String(editing.market_price) : "",
+          }}
+          onSave={(formData) => {
+            formData.set("masterSetId", masterSetId);
+            formData.set("masterSetCardId", editing.id);
+            return updateCustomCard(formData);
+          }}
+          onClose={() => setEditing(null)}
+        />
+      )}
     </>
   );
 }

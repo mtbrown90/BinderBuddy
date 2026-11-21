@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isCurrentUserAdmin } from "@/lib/admin";
+import { supplementalCardId } from "@/lib/supplementalCards";
+import { parseCustomCardFields, propagateCardEdit } from "@/lib/customCardEdit";
 
 async function requireAdminNotActingOnSelf(targetUserId: string) {
   if (!(await isCurrentUserAdmin())) throw new Error("Admins only");
@@ -55,6 +57,36 @@ export async function toggleLifetimeFree(userId: string, enabled: boolean) {
   if (error) throw new Error(error.message);
 
   revalidatePath("/admin");
+}
+
+// Corrects a promo catalog card — including the artist/type used to match
+// it to searches — and pushes the fix to every master set checklist and
+// collection entry that already has a copy. Returns a value rather than
+// throwing so the message survives production error scrubbing.
+export async function updateSupplementalCard(formData: FormData): Promise<{ error: string } | { ok: true }> {
+  if (!(await isCurrentUserAdmin())) return { error: "Admins only" };
+
+  const parsed = parseCustomCardFields(formData);
+  if ("error" in parsed) return parsed;
+
+  const id = String(formData.get("id"));
+  const type = String(formData.get("type") ?? "").trim();
+  const admin = createAdminClient();
+
+  const { data: existing } = await admin.from("supplemental_cards").select("variation_type").eq("id", id).single();
+  if (!existing) return { error: "That card no longer exists." };
+
+  const { error } = await admin
+    .from("supplemental_cards")
+    .update({ ...parsed, artist: String(formData.get("artist") ?? "").trim() || null, types: type ? [type] : [] })
+    .eq("id", id);
+  if (error) return { error: error.message };
+
+  const propagateError = await propagateCardEdit(admin, supplementalCardId(id), existing.variation_type, parsed);
+  if (propagateError) return { error: propagateError };
+
+  revalidatePath("/admin");
+  return { ok: true };
 }
 
 // Removes a card from the shared promo catalog so future purchases and

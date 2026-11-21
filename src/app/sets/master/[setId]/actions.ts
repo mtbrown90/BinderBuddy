@@ -5,7 +5,8 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isCurrentUserAdmin } from "@/lib/admin";
-import { supplementalCardId } from "@/lib/supplementalCards";
+import { supplementalCardId, catalogIdFromExternalCardId } from "@/lib/supplementalCards";
+import { parseCustomCardFields, propagateCardEdit } from "@/lib/customCardEdit";
 import { getCard, getCardsByIds, cardVariations } from "@/lib/pokemontcg";
 import { refreshMasterSetFromSavedQueries } from "@/lib/fulfillMastersetPurchase";
 import type { MasterSetCard } from "@/types";
@@ -112,6 +113,46 @@ export async function addManualCardToMasterSet(formData: FormData) {
   if (error) throw new Error(error.message);
 
   revalidatePath(`/sets/master/${masterSetId}`);
+}
+
+// Admin-only: corrects a custom (manual) card's details. A one-off manual
+// card updates just itself; one that's in the shared promo catalog updates
+// the catalog entry and every copy of it in other master sets and
+// collections, so the fix lands everywhere. Results come back as a value
+// (not a throw) so the message survives the production server-action
+// error scrubbing.
+export async function updateCustomCard(formData: FormData): Promise<{ error: string } | { ok: true }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Not authenticated" };
+  if (!(await isCurrentUserAdmin())) return { error: "Admins only" };
+
+  const parsed = parseCustomCardFields(formData);
+  if ("error" in parsed) return parsed;
+
+  const masterSetId = String(formData.get("masterSetId"));
+  const { data: row } = await supabase
+    .from("master_set_cards")
+    .select("external_card_id, external_source, variation_type")
+    .eq("id", String(formData.get("masterSetCardId")))
+    .eq("master_set_id", masterSetId)
+    .single();
+  if (!row || row.external_source !== "manual") return { error: "Only custom cards can be edited." };
+
+  const admin = createAdminClient();
+  const catalogId = catalogIdFromExternalCardId(row.external_card_id);
+  if (catalogId) {
+    const { error } = await admin.from("supplemental_cards").update(parsed).eq("id", catalogId);
+    if (error) return { error: error.message };
+  }
+
+  const propagateError = await propagateCardEdit(admin, row.external_card_id, row.variation_type, parsed);
+  if (propagateError) return { error: propagateError };
+
+  revalidatePath(`/sets/master/${masterSetId}`);
+  return { ok: true };
 }
 
 const REFRESH_CHUNK_SIZE = 500;

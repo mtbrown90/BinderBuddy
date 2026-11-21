@@ -1,13 +1,15 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import type { SupplementalCard } from "@/types";
-import { deleteSupplementalCard } from "./actions";
+import EditCustomCardModal from "@/components/EditCustomCardModal";
+import { deleteSupplementalCard, updateSupplementalCard } from "./actions";
 
 function CatalogRow({ card }: { card: SupplementalCard }) {
   const [pending, startTransition] = useTransition();
   const [confirming, setConfirming] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   function handleDelete() {
@@ -53,14 +55,44 @@ function CatalogRow({ card }: { card: SupplementalCard }) {
           </button>
         </span>
       ) : (
-        <button
-          onClick={() => setConfirming(true)}
-          disabled={pending}
-          title="Remove from the promo catalog"
-          className="text-muted hover:text-bad shrink-0 disabled:opacity-60"
-        >
-          <Trash2 size={15} />
-        </button>
+        <span className="flex items-center gap-3 shrink-0">
+          <button
+            onClick={() => setEditing(true)}
+            title="Edit this card"
+            className="text-muted hover:text-ink"
+          >
+            <Pencil size={15} />
+          </button>
+          <button
+            onClick={() => setConfirming(true)}
+            disabled={pending}
+            title="Remove from the promo catalog"
+            className="text-muted hover:text-bad disabled:opacity-60"
+          >
+            <Trash2 size={15} />
+          </button>
+        </span>
+      )}
+      {editing && (
+        <EditCustomCardModal
+          showMatchingFields
+          initial={{
+            name: card.card_name,
+            setName: card.set_name ?? "",
+            cardNumber: card.card_number ?? "",
+            setPrintedTotal: card.set_printed_total != null ? String(card.set_printed_total) : "",
+            imageUrl: card.image_url ?? "",
+            variationType: card.variation_type,
+            marketPrice: card.market_price != null ? String(card.market_price) : "",
+            artist: card.artist ?? "",
+            type: card.types[0] ?? "",
+          }}
+          onSave={(formData) => {
+            formData.set("id", card.id);
+            return updateSupplementalCard(formData);
+          }}
+          onClose={() => setEditing(false)}
+        />
       )}
     </div>
   );

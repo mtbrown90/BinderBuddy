@@ -73,6 +73,7 @@ export default function MasterSetClient({
         ownedValues={ownedValues}
         ownedPaid={ownedPaid}
         searchQuery={checklistQuery}
+        isAdmin={admin}
       />
 
       {addingCard && (

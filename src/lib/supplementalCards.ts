@@ -28,8 +28,16 @@ export function supplementalMatchesQuery(card: SupplementalCard, entry: string):
   return re.test(card.card_name.toLowerCase());
 }
 
+const SUPPLEMENTAL_PREFIX = "supp-";
+
 export function supplementalCardId(id: string) {
-  return `supp-${id}`;
+  return `${SUPPLEMENTAL_PREFIX}${id}`;
+}
+
+// The catalog row id behind a checklist row's external_card_id, or null if
+// it isn't a catalog card (a plain one-off manual card).
+export function catalogIdFromExternalCardId(externalCardId: string): string | null {
+  return externalCardId.startsWith(SUPPLEMENTAL_PREFIX) ? externalCardId.slice(SUPPLEMENTAL_PREFIX.length) : null;
 }
 
 // master_set_cards row shape for a catalog card — external_source "manual"
