@@ -5,7 +5,8 @@
 // Supports three query shapes: a bare number ("215") matches by card
 // number only — not name, so numbers don't collide with unrelated cards
 // whose name happens to contain that digit; "name number" ("Piplup 71")
-// matches both; anything else matches by name substring only.
+// matches both; anything else matches by name substring — or by set name,
+// where a caller passes one (the master set checklist does).
 const TRAILING_NUMBER = /^(.*\S)\s+(\S*\d\S*)$/;
 
 function numbersMatch(cardNumber: string | null | undefined, query: string): boolean {
@@ -33,7 +34,11 @@ export function compareCardNumbers(a: string | null | undefined, b: string | nul
 export function matchesCardQuery(
   name: string,
   number: string | null | undefined,
-  query: string
+  query: string,
+  // Optional — only passed where cards from several sets are listed together
+  // (a master set's checklist), so "world" can find every card from a
+  // World Championships set, not just ones with "world" in the card name.
+  setName?: string | null
 ): boolean {
   const trimmed = query.trim();
   if (!trimmed) return true;
@@ -42,11 +47,16 @@ export function matchesCardQuery(
     return numbersMatch(number, trimmed);
   }
 
+  const textMatches = (text: string) => {
+    const t = text.toLowerCase();
+    return name.toLowerCase().includes(t) || (setName ?? "").toLowerCase().includes(t);
+  };
+
   const trailing = trimmed.match(TRAILING_NUMBER);
   if (trailing) {
     const [, namePart, numberPart] = trailing;
-    return name.toLowerCase().includes(namePart.toLowerCase()) && numbersMatch(number, numberPart);
+    return textMatches(namePart) && numbersMatch(number, numberPart);
   }
 
-  return name.toLowerCase().includes(trimmed.toLowerCase());
+  return textMatches(trimmed);
 }

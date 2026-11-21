@@ -125,7 +125,7 @@ export default function MasterSetGrid({
   const costToComplete = cards
     .filter((c) => !isOwned(c))
     .reduce((s, c) => s + (Number(c.market_price) || 0), 0);
-  const searched = cards.filter((c) => matchesCardQuery(c.card_name, c.card_number, searchQuery));
+  const searched = cards.filter((c) => matchesCardQuery(c.card_name, c.card_number, searchQuery, c.set_name));
   const visible =
     ownedFilter === "owned"
       ? searched.filter(isOwned)

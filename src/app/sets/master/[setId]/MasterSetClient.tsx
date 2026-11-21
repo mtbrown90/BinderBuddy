@@ -48,7 +48,7 @@ export default function MasterSetClient({
           <input
             value={checklistQuery}
             onChange={(e) => setChecklistQuery(e.target.value)}
-            placeholder="Search this checklist by name or number…"
+            placeholder="Search this checklist by name, set, or number…"
             className="w-full bg-panel-2 border border-border rounded-full pl-9 pr-4 py-2 text-sm text-ink placeholder:text-muted"
           />
         </div>
