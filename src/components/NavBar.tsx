@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutGrid, Wallet, FolderPlus, Store, MessagesSquare, ShieldAlert, LogOut } from "lucide-react";
+import { LayoutGrid, Wallet, FolderPlus, Store, MessagesSquare, ShieldAlert, LogOut, TrendingUp } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import Logo from "@/components/Logo";
 
@@ -17,7 +17,9 @@ const TABS = [
 export default function NavBar({ isAdmin }: { isAdmin: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
-  const tabs = isAdmin ? [...TABS, { href: "/admin", label: "Admin", icon: ShieldAlert }] : TABS;
+  // Market is an admin-only preview for now (see src/app/api/market/route.ts).
+  const mainTabs = isAdmin ? [...TABS, { href: "/market", label: "Market", icon: TrendingUp }] : TABS;
+  const tabs = isAdmin ? [...mainTabs, { href: "/admin", label: "Admin", icon: ShieldAlert }] : mainTabs;
 
   async function logout() {
     const supabase = createClient();
@@ -39,11 +41,12 @@ export default function NavBar({ isAdmin }: { isAdmin: boolean }) {
               <Link
                 key={href}
                 href={href}
-                className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium ${
+                className={`flex items-center gap-2 py-2 rounded-full text-sm font-medium ${isAdmin ? "px-2.5" : "px-4"} ${
                   active ? "bg-panel-2 text-ink border border-border" : "text-muted hover:text-ink"
                 }`}
               >
-                <Icon size={15} /> {label}
+                {/* Admins have two extra tabs, which only fit without icons. */}
+                {!isAdmin && <Icon size={15} />} {label}
               </Link>
             );
           })}
@@ -66,13 +69,13 @@ export default function NavBar({ isAdmin }: { isAdmin: boolean }) {
       </header>
 
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-panel border-t border-border flex justify-around py-2">
-        {TABS.map(({ href, label, icon: Icon }) => {
+        {mainTabs.map(({ href, label, icon: Icon }) => {
           const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
           return (
             <Link
               key={href}
               href={href}
-              className={`flex flex-col items-center gap-1 px-4 py-1.5 rounded-xl text-[11px] font-medium ${
+              className={`flex flex-col items-center gap-1 px-2 py-1.5 rounded-xl text-[11px] font-medium ${
                 active ? "text-teal" : "text-muted"
               }`}
             >
