@@ -78,7 +78,9 @@ export async function listCardsInSet(setId: string): Promise<PokemonCard[]> {
   const all: PokemonCard[] = [];
 
   for (let page = 1; page <= 20; page++) {
-    const json = await getRaw(`/cards?q=${q}&orderBy=number&pageSize=${pageSize}&page=${page}`);
+    // Ordered by id, not number: number ties aren't stable across pages, which
+    // repeated some cards and dropped others in sets over 250. Callers sort.
+    const json = await getRaw(`/cards?q=${q}&orderBy=id&pageSize=${pageSize}&page=${page}`);
     const batch = json.data as PokemonCard[];
     all.push(...batch);
     if (batch.length < pageSize || all.length >= json.totalCount) break;
