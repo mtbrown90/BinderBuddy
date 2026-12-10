@@ -7,8 +7,12 @@ import type { CardMarket, CardPrinting, SealedMarket, SealedProduct } from "@/li
 import PriceChart from "./PriceChart";
 
 type SetOption = { id: string; name: string };
-type CardOption = { id: string; name: string; number: string };
+// setName is only sent for master set cards, which span many sets.
+type CardOption = { id: string; name: string; number: string; setName?: string };
 type Kind = "" | "cards" | "sealed";
+
+// Marks a master set in the set dropdown, whose other values are set ids.
+const MASTER = "master:";
 
 const selectClass = "w-full bg-panel-2 border border-border rounded-lg px-3 py-2 text-sm text-ink disabled:opacity-50";
 const money = (n: number | null) => (n == null ? "—" : `$${n.toFixed(2)}`);
@@ -20,7 +24,7 @@ async function market<T>(params: Record<string, string>): Promise<T> {
   return json as T;
 }
 
-export default function MarketBrowser({ sets }: { sets: SetOption[] }) {
+export default function MarketBrowser({ sets, masterSets }: { sets: SetOption[]; masterSets: SetOption[] }) {
   const [setId, setSetId] = useState("");
   const [kind, setKind] = useState<Kind>("");
   const [cards, setCards] = useState<CardOption[]>([]);
@@ -60,7 +64,10 @@ export default function MarketBrowser({ sets }: { sets: SetOption[] }) {
     setLoading(false);
   }
 
-  function pickType(nextSetId: string, nextKind: Kind) {
+  function pickType(nextSetId: string, chosenKind: Kind) {
+    // A master set is a checklist of cards, so there's nothing sealed in it.
+    const isMaster = nextSetId.startsWith(MASTER);
+    const nextKind: Kind = isMaster ? "cards" : chosenKind;
     setSetId(nextSetId);
     setKind(nextKind);
     setCards([]);
@@ -68,6 +75,20 @@ export default function MarketBrowser({ sets }: { sets: SetOption[] }) {
     setQuery("");
     clearResult();
     const set = sets.find((s) => s.id === nextSetId);
+    if (isMaster) {
+      load(async (current) => {
+        const { cards } = await market<{ cards: CardOption[] }>({
+          action: "masterCards",
+          id: nextSetId.slice(MASTER.length),
+        });
+        if (!current()) return;
+        setCards(
+          [...cards].sort((a, b) => a.name.localeCompare(b.name) || compareCardNumbers(a.number, b.number))
+        );
+        if (cards.length === 0) setError("This master set has no cards yet.");
+      });
+      return;
+    }
     if (!set || !nextKind) return;
 
     load(async (current) => {
@@ -87,13 +108,16 @@ export default function MarketBrowser({ sets }: { sets: SetOption[] }) {
     clearResult();
     setItemId(id);
     const chosen = cards.find((c) => c.id === id);
-    const set = sets.find((s) => s.id === setId);
-    if (!chosen || !set) return;
+    if (!chosen) return;
+    const setName = chosen.setName ?? sets.find((s) => s.id === setId)?.name;
 
     load(async (current) => {
+      if (!setName || !chosen.number) {
+        throw new Error("This card needs a set name and card number to look up its price.");
+      }
       const { printings } = await market<{ printings: CardPrinting[] }>({
         action: "printings",
-        set: set.name,
+        set: setName,
         name: chosen.name,
         number: chosen.number,
       });
@@ -123,7 +147,7 @@ export default function MarketBrowser({ sets }: { sets: SetOption[] }) {
     });
   }
 
-  const matches = cards.filter((c) => matchesCardQuery(c.name, c.number, query));
+  const matches = cards.filter((c) => matchesCardQuery(c.name, c.number, query, c.setName));
 
   return (
     <div className="flex flex-col gap-3">
@@ -132,11 +156,22 @@ export default function MarketBrowser({ sets }: { sets: SetOption[] }) {
           Set
           <select value={setId} onChange={(e) => pickType(e.target.value, kind)} className={selectClass}>
             <option value="">Choose a set…</option>
-            {sets.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
+            {masterSets.length > 0 && (
+              <optgroup label="Your master sets">
+                {masterSets.map((s) => (
+                  <option key={s.id} value={MASTER + s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+            <optgroup label="Official sets">
+              {sets.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </optgroup>
           </select>
         </label>
         <label className="flex flex-col gap-1.5 text-xs text-muted">
@@ -149,7 +184,9 @@ export default function MarketBrowser({ sets }: { sets: SetOption[] }) {
           >
             <option value="">Choose…</option>
             <option value="cards">Cards</option>
-            <option value="sealed">Sealed</option>
+            <option value="sealed" disabled={setId.startsWith(MASTER)}>
+              Sealed
+            </option>
           </select>
         </label>
       </div>
@@ -180,7 +217,7 @@ export default function MarketBrowser({ sets }: { sets: SetOption[] }) {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by name or card number…"
+              placeholder={setId.startsWith(MASTER) ? "Search by name, set, or card number…" : "Search by name or card number…"}
               className="w-full bg-panel-2 border border-border rounded-full pl-9 pr-4 py-2 text-sm text-ink placeholder:text-muted"
             />
           </div>
@@ -195,7 +232,7 @@ export default function MarketBrowser({ sets }: { sets: SetOption[] }) {
               <option value="">{matches.length ? "Choose a card…" : "—"}</option>
               {matches.map((c) => (
                 <option key={c.id} value={c.id}>
-                  #{c.number} · {c.name}
+                  {c.setName === undefined ? `#${c.number} · ${c.name}` : `${c.name} · ${c.setName} #${c.number}`}
                 </option>
               ))}
             </select>
