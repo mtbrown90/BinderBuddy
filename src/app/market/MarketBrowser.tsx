@@ -3,19 +3,21 @@
 import { useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { compareCardNumbers, matchesCardQuery } from "@/lib/cardMatch";
-import type { CardMarket, CardPrinting, SealedMarket, SealedProduct } from "@/lib/marketData";
+import type { CatalogSetOption, MarketCard, MarketSealed, PriceSeries, SealedProduct } from "@/lib/catalog";
+import type { GradedPrice } from "@/lib/marketData";
 import PriceChart from "./PriceChart";
 
-type SetOption = { id: string; name: string };
+type MasterSetOption = { id: string; name: string };
 // setName is only sent for master set cards, which span many sets.
-type CardOption = { id: string; name: string; number: string; setName?: string };
+type CardOption = { id: string; name: string; number: string; setName?: string; isVariant?: boolean };
 type Kind = "" | "cards" | "sealed";
 
 // Marks a master set in the set dropdown, whose other values are set ids.
 const MASTER = "master:";
 
 const selectClass = "w-full bg-panel-2 border border-border rounded-lg px-3 py-2 text-sm text-ink disabled:opacity-50";
-const money = (n: number | null) => (n == null ? "—" : `$${n.toFixed(2)}`);
+const money = (n: number | null | undefined) => (n == null ? "—" : `$${n.toFixed(2)}`);
+const latest = (s: PriceSeries | undefined) => s?.points[s.points.length - 1]?.price ?? null;
 
 async function market<T>(params: Record<string, string>): Promise<T> {
   const res = await fetch(`/api/market?${new URLSearchParams(params)}`);
@@ -24,25 +26,31 @@ async function market<T>(params: Record<string, string>): Promise<T> {
   return json as T;
 }
 
-export default function MarketBrowser({ sets, masterSets }: { sets: SetOption[]; masterSets: SetOption[] }) {
+export default function MarketBrowser({
+  sets,
+  masterSets,
+}: {
+  sets: CatalogSetOption[];
+  masterSets: MasterSetOption[];
+}) {
   const [setId, setSetId] = useState("");
   const [kind, setKind] = useState<Kind>("");
   const [cards, setCards] = useState<CardOption[]>([]);
   const [products, setProducts] = useState<SealedProduct[]>([]);
   const [query, setQuery] = useState("");
+  const [hideVariants, setHideVariants] = useState(false);
   const [itemId, setItemId] = useState("");
-  const [printings, setPrintings] = useState<CardPrinting[]>([]);
-  const [card, setCard] = useState<CardMarket | null>(null);
-  const [sealed, setSealed] = useState<SealedMarket | null>(null);
+  const [card, setCard] = useState<(MarketCard & { id: string }) | null>(null);
+  const [sealed, setSealed] = useState<MarketSealed | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Only the newest request may write state, so a slow earlier lookup can't
   // overwrite what the user has since picked.
-  const latest = useRef(0);
+  const newest = useRef(0);
 
   async function load(work: (current: () => boolean) => Promise<void>) {
-    const ticket = ++latest.current;
-    const current = () => latest.current === ticket;
+    const ticket = ++newest.current;
+    const current = () => newest.current === ticket;
     setError(null);
     setLoading(true);
     try {
@@ -55,9 +63,8 @@ export default function MarketBrowser({ sets, masterSets }: { sets: SetOption[];
   }
 
   function clearResult() {
-    latest.current++;
+    newest.current++;
     setItemId("");
-    setPrintings([]);
     setCard(null);
     setSealed(null);
     setError(null);
@@ -74,66 +81,40 @@ export default function MarketBrowser({ sets, masterSets }: { sets: SetOption[];
     setProducts([]);
     setQuery("");
     clearResult();
-    const set = sets.find((s) => s.id === nextSetId);
-    if (isMaster) {
-      load(async (current) => {
-        const { cards } = await market<{ cards: CardOption[] }>({
-          action: "masterCards",
-          id: nextSetId.slice(MASTER.length),
-        });
-        if (!current()) return;
-        setCards(
-          [...cards].sort((a, b) => a.name.localeCompare(b.name) || compareCardNumbers(a.number, b.number))
-        );
-        if (cards.length === 0) setError("This master set has no cards yet.");
-      });
-      return;
-    }
-    if (!set || !nextKind) return;
+    if (!nextSetId || !nextKind) return;
 
     load(async (current) => {
-      if (nextKind === "cards") {
-        const { cards } = await market<{ cards: CardOption[] }>({ action: "cards", setId: set.id });
-        if (current()) setCards([...cards].sort((a, b) => compareCardNumbers(a.number, b.number)));
-      } else {
-        const { products } = await market<{ products: SealedProduct[] }>({ action: "sealedList", set: set.name });
+      if (nextKind === "sealed") {
+        const { products } = await market<{ products: SealedProduct[] }>({ action: "sealedList", setId: nextSetId });
         if (!current()) return;
         setProducts(products);
         if (products.length === 0) setError("No sealed products found for this set.");
+        return;
       }
+      const { cards } = await market<{ cards: CardOption[] }>(
+        isMaster ? { action: "masterCards", id: nextSetId.slice(MASTER.length) } : { action: "cards", setId: nextSetId }
+      );
+      if (!current()) return;
+      setCards(
+        [...cards].sort((a, b) =>
+          isMaster
+            ? a.name.localeCompare(b.name) || compareCardNumbers(a.number, b.number)
+            : compareCardNumbers(a.number, b.number) || a.name.localeCompare(b.name)
+        )
+      );
+      if (cards.length === 0) setError("No cards found here.");
     });
   }
 
   function pickCard(id: string) {
     clearResult();
     setItemId(id);
-    const chosen = cards.find((c) => c.id === id);
-    if (!chosen) return;
-    const setName = chosen.setName ?? sets.find((s) => s.id === setId)?.name;
-
+    if (!id) return;
     load(async (current) => {
-      if (!setName || !chosen.number) {
-        throw new Error("This card needs a set name and card number to look up its price.");
-      }
-      const { printings } = await market<{ printings: CardPrinting[] }>({
-        action: "printings",
-        set: setName,
-        name: chosen.name,
-        number: chosen.number,
-      });
+      const { card } = await market<{ card: MarketCard | null }>({ action: "card", id });
       if (!current()) return;
-      if (printings.length === 0) throw new Error("No price data for this card yet.");
-      setPrintings(printings);
-      const { card } = await market<{ card: CardMarket | null }>({ action: "card", id: printings[0].tcgPlayerId });
-      if (current()) setCard(card);
-    });
-  }
-
-  function pickPrinting(tcgPlayerId: string) {
-    setCard(null);
-    load(async (current) => {
-      const { card } = await market<{ card: CardMarket | null }>({ action: "card", id: tcgPlayerId });
-      if (current()) setCard(card);
+      if (!card) throw new Error("This card isn't in the price catalog yet.");
+      setCard({ ...card, id });
     });
   }
 
@@ -142,12 +123,16 @@ export default function MarketBrowser({ sets, masterSets }: { sets: SetOption[];
     setItemId(id);
     if (!id) return;
     load(async (current) => {
-      const { product } = await market<{ product: SealedMarket | null }>({ action: "sealed", id });
+      const { product } = await market<{ product: MarketSealed | null }>({ action: "sealed", id });
       if (current()) setSealed(product);
     });
   }
 
-  const matches = cards.filter((c) => matchesCardQuery(c.name, c.number, query, c.setName));
+  const matches = cards.filter(
+    (c) => !(hideVariants && c.isVariant) && matchesCardQuery(c.name, c.number, query, c.setName)
+  );
+  const officialSets = sets.filter((s) => !s.isExtra);
+  const extraSets = sets.filter((s) => s.isExtra);
 
   return (
     <div className="flex flex-col gap-3">
@@ -165,8 +150,15 @@ export default function MarketBrowser({ sets, masterSets }: { sets: SetOption[];
                 ))}
               </optgroup>
             )}
-            <optgroup label="Official sets">
-              {sets.map((s) => (
+            <optgroup label="Sets">
+              {officialSets.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="Promos & extras">
+              {extraSets.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
                 </option>
@@ -202,7 +194,7 @@ export default function MarketBrowser({ sets, masterSets }: { sets: SetOption[];
           >
             <option value="">{products.length ? "Choose a product…" : "—"}</option>
             {products.map((p) => (
-              <option key={p.tcgPlayerId} value={p.tcgPlayerId}>
+              <option key={p.id} value={p.id}>
                 {p.name} ({money(p.price)})
               </option>
             ))}
@@ -217,10 +209,18 @@ export default function MarketBrowser({ sets, masterSets }: { sets: SetOption[];
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={setId.startsWith(MASTER) ? "Search by name, set, or card number…" : "Search by name or card number…"}
+              placeholder={
+                setId.startsWith(MASTER) ? "Search by name, set, or card number…" : "Search by name or card number…"
+              }
               className="w-full bg-panel-2 border border-border rounded-full pl-9 pr-4 py-2 text-sm text-ink placeholder:text-muted"
             />
           </div>
+          {cards.some((c) => c.isVariant) && (
+            <label className="flex items-center gap-2 text-xs text-muted">
+              <input type="checkbox" checked={hideVariants} onChange={(e) => setHideVariants(e.target.checked)} />
+              Hide variants (pattern, stamp and holo copies)
+            </label>
+          )}
           <label className="flex flex-col gap-1.5 text-xs text-muted">
             Card {cards.length > 0 && `(${matches.length} of ${cards.length})`}
             <select
@@ -240,62 +240,10 @@ export default function MarketBrowser({ sets, masterSets }: { sets: SetOption[];
         </>
       )}
 
-      {printings.length > 1 && (
-        <div className="flex flex-wrap gap-2">
-          {printings.map((p) => (
-            <button
-              key={p.tcgPlayerId}
-              onClick={() => pickPrinting(p.tcgPlayerId)}
-              className="text-xs bg-panel-2 border border-border rounded-full px-3 py-1.5 text-ink"
-            >
-              {p.name}
-            </button>
-          ))}
-        </div>
-      )}
-
       {loading && <p className="text-sm text-muted">Loading…</p>}
       {error && <p className="text-sm text-bad">{error}</p>}
 
-      {card && (
-        <div className="bg-panel border border-border rounded-2xl p-4 flex flex-col gap-4">
-          <Header
-            imageUrl={card.imageUrl}
-            title={card.name}
-            subtitle={[card.setName, card.cardNumber && `#${card.cardNumber}`].filter(Boolean).join(" · ")}
-            price={card.market}
-            priceLabel="Ungraded market price"
-          />
-          <PriceChart history={card.history} label="Ungraded, Near Mint" />
-          <div>
-            <h2 className="font-semibold text-sm mb-2">Raw</h2>
-            {card.raw.length === 0 ? (
-              <p className="text-xs text-muted">No condition prices yet.</p>
-            ) : (
-              <Table
-                head={["Printing", "Condition", "Price"]}
-                rows={card.raw.map((r) => [r.printing, r.condition, money(r.price)])}
-              />
-            )}
-          </div>
-          <div>
-            <h2 className="font-semibold text-sm mb-2">Graded</h2>
-            {card.graded.length === 0 ? (
-              <p className="text-xs text-muted">No recent graded sales.</p>
-            ) : (
-              <Table
-                head={["Grade", "Price", "Sales", "Last sale"]}
-                rows={card.graded.map((g) => [
-                  `${g.company} ${g.grade}`,
-                  money(g.price),
-                  String(g.sales),
-                  g.lastSale ? new Date(g.lastSale).toLocaleDateString() : "—",
-                ])}
-              />
-            )}
-          </div>
-        </div>
-      )}
+      {card && <CardResult key={card.id} card={card} onPick={pickCard} />}
 
       {sealed && (
         <div className="bg-panel border border-border rounded-2xl p-4 flex flex-col gap-4">
@@ -306,9 +254,106 @@ export default function MarketBrowser({ sets, masterSets }: { sets: SetOption[];
             price={sealed.price}
             priceLabel="Sealed market price"
           />
-          <PriceChart history={sealed.history} label="Sealed" />
+          <PriceChart history={sealed.series[0]?.points ?? []} />
         </div>
       )}
+    </div>
+  );
+}
+
+// Keyed by card id, so picking another card resets the printing and graded state.
+function CardResult({ card, onPick }: { card: MarketCard & { id: string }; onPick: (id: string) => void }) {
+  const [printing, setPrinting] = useState(card.series[0]?.label ?? "");
+  const [graded, setGraded] = useState<GradedPrice[] | null>(null);
+  const [gradedError, setGradedError] = useState<string | null>(null);
+  const [gradedLoading, setGradedLoading] = useState(false);
+  const series = card.series.find((s) => s.label === printing) ?? card.series[0];
+
+  async function loadGraded() {
+    setGradedError(null);
+    setGradedLoading(true);
+    try {
+      setGraded((await market<{ graded: GradedPrice[] }>({ action: "graded", id: card.id })).graded);
+    } catch (e) {
+      setGradedError(e instanceof Error ? e.message : "Something went wrong.");
+    } finally {
+      setGradedLoading(false);
+    }
+  }
+
+  return (
+    <div className="bg-panel border border-border rounded-2xl p-4 flex flex-col gap-4">
+      <Header
+        imageUrl={card.imageUrl}
+        title={card.name}
+        subtitle={[card.setName, card.number && `#${card.number}`].filter(Boolean).join(" · ")}
+        price={latest(series)}
+        priceLabel={series ? `${series.label} market price` : "No market price yet"}
+      />
+
+      {card.others.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {card.others.map((o) => (
+            <button
+              key={o.id}
+              onClick={() => onPick(o.id)}
+              disabled={o.id === card.id}
+              className="text-xs bg-panel-2 border border-border rounded-full px-3 py-1.5 text-ink disabled:border-ink"
+            >
+              {o.name}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {series && <PriceChart history={series.points} />}
+
+      <div>
+        <h2 className="font-semibold text-sm mb-2">Raw</h2>
+        {card.series.length === 0 ? (
+          <p className="text-xs text-muted">No market prices yet.</p>
+        ) : (
+          <Table
+            head={["Printing", "Price"]}
+            rows={card.series.map((s) => [
+              <button
+                key={s.label}
+                onClick={() => setPrinting(s.label)}
+                className={s.label === series?.label ? "font-semibold text-ink" : "text-muted underline"}
+              >
+                {s.label}
+              </button>,
+              money(latest(s)),
+            ])}
+          />
+        )}
+      </div>
+
+      <div>
+        <h2 className="font-semibold text-sm mb-2">Graded</h2>
+        {graded === null ? (
+          <button
+            onClick={loadGraded}
+            disabled={gradedLoading}
+            className="text-xs bg-panel-2 border border-border rounded-lg px-3 py-2 text-ink disabled:opacity-60"
+          >
+            {gradedLoading ? "Loading…" : "Load graded prices"}
+          </button>
+        ) : graded.length === 0 ? (
+          <p className="text-xs text-muted">No recent graded sales found.</p>
+        ) : (
+          <Table
+            head={["Grade", "Price", "Sales", "Last sale"]}
+            rows={graded.map((g) => [
+              `${g.company} ${g.grade}`,
+              money(g.price),
+              String(g.sales),
+              g.lastSale ? new Date(g.lastSale).toLocaleDateString() : "—",
+            ])}
+          />
+        )}
+        {gradedError && <p className="text-xs text-bad mt-2">{gradedError}</p>}
+      </div>
     </div>
   );
 }
@@ -342,7 +387,7 @@ function Header({
   );
 }
 
-function Table({ head, rows }: { head: string[]; rows: string[][] }) {
+function Table({ head, rows }: { head: string[]; rows: React.ReactNode[][] }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-xs">

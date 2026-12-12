@@ -1,17 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isCurrentUserAdmin } from "@/lib/admin";
-import { listCardsInSet } from "@/lib/pokemontcg";
+import { getMarketCard, getMarketSealed, listSetCards, listSetSealed } from "@/lib/catalog";
+import { MarketError, getGradedPrices } from "@/lib/marketData";
 import { createClient } from "@/lib/supabase/server";
-import {
-  MarketError,
-  findCardPrintings,
-  getCardMarket,
-  getSealedMarket,
-  listSealed,
-} from "@/lib/marketData";
 
-// Admin-only while the Market page is a preview: showing this price data in
-// an app that takes payments needs the provider's commercial plan.
+// Admin-only while the Market page is a preview: the graded prices need the
+// provider's commercial plan to show to paying users, and TCGCSV (raw and
+// sealed) hasn't been asked about this use yet.
 export async function GET(req: NextRequest) {
   if (!(await isCurrentUserAdmin())) {
     return NextResponse.json({ error: "Admins only" }, { status: 403 });
@@ -21,20 +16,16 @@ export async function GET(req: NextRequest) {
   const missing = () => NextResponse.json({ error: "Missing parameters" }, { status: 400 });
 
   try {
+    const supabase = await createClient();
     switch (param("action")) {
-      // The card dropdown comes from pokemontcg.io, which costs no credits.
       case "cards": {
         if (!param("setId")) return missing();
-        const cards = await listCardsInSet(param("setId"));
-        return NextResponse.json({
-          cards: cards.map((c) => ({ id: c.id, name: c.name, number: c.number })),
-        });
+        return NextResponse.json({ cards: await listSetCards(supabase, param("setId")) });
       }
       // The signed-in user's own checklist (RLS keeps it to theirs), one
       // entry per card: the price view already covers its printings.
       case "masterCards": {
         if (!param("id")) return missing();
-        const supabase = await createClient();
         const byCard = new Map<string, { id: string; name: string; number: string; setName: string }>();
         // Paged: a type or artist set can exceed the 1,000-row response cap.
         for (let from = 0; ; from += 1000) {
@@ -57,23 +48,25 @@ export async function GET(req: NextRequest) {
         }
         return NextResponse.json({ cards: [...byCard.values()] });
       }
-      case "printings": {
-        if (!param("set") || !param("name") || !param("number")) return missing();
-        return NextResponse.json({
-          printings: await findCardPrintings(param("set"), param("name"), param("number")),
-        });
-      }
       case "card": {
         if (!param("id")) return missing();
-        return NextResponse.json({ card: await getCardMarket(param("id")) });
+        return NextResponse.json({ card: await getMarketCard(supabase, param("id")) });
+      }
+      // Separate from "card" because it's the one thing with a daily limit.
+      case "graded": {
+        if (!param("id")) return missing();
+        const card = await getMarketCard(supabase, param("id"));
+        if (!card) return NextResponse.json({ graded: [] });
+        const baseName = card.name.replace(/\s*\([^)]*\)/g, "");
+        return NextResponse.json({ graded: await getGradedPrices(card.setName, baseName, card.number) });
       }
       case "sealedList": {
-        if (!param("set")) return missing();
-        return NextResponse.json({ products: await listSealed(param("set")) });
+        if (!param("setId")) return missing();
+        return NextResponse.json({ products: await listSetSealed(supabase, param("setId")) });
       }
       case "sealed": {
         if (!param("id")) return missing();
-        return NextResponse.json({ product: await getSealedMarket(param("id")) });
+        return NextResponse.json({ product: await getMarketSealed(supabase, Number(param("id"))) });
       }
       default:
         return missing();
