@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { getSet, listCardsInSet, cardVariations } from "@/lib/pokemontcg";
+import { withCatalogPrices } from "@/lib/catalogPrices";
 import { createClient } from "@/lib/supabase/server";
 import type { MastersetPdfPurchase } from "@/types";
 import PdfDownloadLinks from "@/components/PdfDownloadLinks";
@@ -66,10 +67,12 @@ export default async function SetDetailPage({
     ownedValues[key] = (ownedValues[key] ?? 0) + (Number(e.market_price) || 0) * e.quantity;
   }
 
+  const priced = await withCatalogPrices(supabase, cards);
+
   // One tile per printing, not per card number — a card with both a Normal
   // and a Reverse Holo run shows as two adjacent tiles (same number,
   // different variation badge), matching how they're actually collected.
-  const gridCards = cards.flatMap((c) => {
+  const gridCards = priced.flatMap((c) => {
     const variations = cardVariations(c);
     return variations.map((v) => ({
       id: c.id,

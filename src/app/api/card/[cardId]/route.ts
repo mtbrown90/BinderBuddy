@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCard, cardVariations } from "@/lib/pokemontcg";
+import { withCatalogPrices } from "@/lib/catalogPrices";
+import { createClient } from "@/lib/supabase/server";
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ cardId: string }> }) {
   const { cardId } = await params;
   try {
-    const card = await getCard(cardId);
+    const [card] = await withCatalogPrices(await createClient(), [await getCard(cardId)]);
     return NextResponse.json({
       id: card.id,
       name: card.name,

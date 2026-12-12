@@ -9,6 +9,7 @@ import { supplementalCardId, catalogIdFromExternalCardId } from "@/lib/supplemen
 import { parseCustomCardFields, propagateCardEdit } from "@/lib/customCardEdit";
 import { getCard, getCardsByIds, cardVariations } from "@/lib/pokemontcg";
 import { refreshMasterSetFromSavedQueries } from "@/lib/fulfillMastersetPurchase";
+import { withCatalogPrices } from "@/lib/catalogPrices";
 import type { MasterSetCard } from "@/types";
 
 // Adds every known printing (variation) of the given card to the master
@@ -24,7 +25,7 @@ export async function addCardToMasterSet(formData: FormData) {
   const masterSetId = String(formData.get("masterSetId"));
   const cardId = String(formData.get("cardId"));
 
-  const card = await getCard(cardId);
+  const [card] = await withCatalogPrices(supabase, [await getCard(cardId)]);
   const variations = cardVariations(card);
 
   const { error } = await supabase.from("master_set_cards").upsert(
@@ -181,7 +182,7 @@ export async function refreshMasterSetPrices(
 
   let cards;
   try {
-    cards = await getCardsByIds(rows.map((r) => r.external_card_id));
+    cards = await withCatalogPrices(supabase, await getCardsByIds(rows.map((r) => r.external_card_id)));
   } catch {
     return { error: "Couldn't reach the Pokémon TCG API right now — try again in a moment." };
   }

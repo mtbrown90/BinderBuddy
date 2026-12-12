@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { searchCards, cardVariations } from "@/lib/pokemontcg";
+import { withCatalogPrices } from "@/lib/catalogPrices";
+import { createClient } from "@/lib/supabase/server";
 
 export async function GET(req: NextRequest) {
   const q = req.nextUrl.searchParams.get("q")?.trim() ?? "";
@@ -8,8 +10,8 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const cards = await searchCards(q);
-    const results = cards.slice(0, 40).map((c) => ({
+    const cards = await withCatalogPrices(await createClient(), (await searchCards(q)).slice(0, 40));
+    const results = cards.map((c) => ({
       id: c.id,
       name: c.name,
       number: c.number,

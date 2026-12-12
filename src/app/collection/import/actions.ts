@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { isCurrentUserAdmin } from "@/lib/admin";
 import { findCardCandidates, cardVariations, type PokemonCard } from "@/lib/pokemontcg";
+import { withCatalogPrices } from "@/lib/catalogPrices";
 import { conditionAdjustedPrice } from "@/types";
 
 export type ImportResult = {
@@ -170,7 +171,7 @@ export async function importOfficialCards(
       );
     }
 
-    const variations = cardVariations(card);
+    const variations = cardVariations((await withCatalogPrices(supabase, [card]))[0]);
     const variation =
       variations.find((v) => v.label.toLowerCase() === row.variationType.toLowerCase()) ?? variations[0];
     if (variation.label.toLowerCase() !== row.variationType.toLowerCase()) {

@@ -11,6 +11,7 @@ import {
   supplementalMatchesQuery,
   supplementalToChecklistRow,
 } from "@/lib/supplementalCards";
+import { withCatalogPrices } from "@/lib/catalogPrices";
 
 // Accepts either the service-role admin client (webhook, admin-free
 // checkout bypass — no user session to scope by) or a regular signed-in
@@ -89,7 +90,7 @@ async function rowsForQuery(
   entry: string,
   supplemental: Awaited<ReturnType<typeof listSupplementalCards>>
 ) {
-  const cards = await fetchCardsForQuery(entry);
+  const cards = await withCatalogPrices(client, await fetchCardsForQuery(entry));
   return [
     ...checklistRowsFromCards(masterSetId, cards),
     ...supplemental
