@@ -3,13 +3,28 @@
 import { useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { compareCardNumbers, matchesCardQuery } from "@/lib/cardMatch";
-import type { CatalogSetOption, MarketCard, MarketSealed, PriceSeries, SealedProduct } from "@/lib/catalog";
+import type { CatalogSetOption, MarketCard, MarketSealed, PriceSeries, SealedProduct, SetValue } from "@/lib/catalog";
 import type { GradedPrice } from "@/lib/marketData";
 import PriceChart from "./PriceChart";
 
 type MasterSetOption = { id: string; name: string };
 // setName is only sent for master set cards, which span many sets.
-type CardOption = { id: string; name: string; number: string; setName?: string; isVariant?: boolean };
+type CardOption = {
+  id: string;
+  name: string;
+  number: string;
+  setName?: string;
+  isVariant?: boolean;
+  // Master set cards only: whether any printing is owned, or still missing.
+  hasOwned?: boolean;
+  hasMissing?: boolean;
+};
+type Show = "all" | "owned" | "unowned";
+const SHOW: { value: Show; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "owned", label: "Owned only" },
+  { value: "unowned", label: "Unowned only" },
+];
 type Kind = "" | "cards" | "sealed";
 
 // Marks a master set in the set dropdown, whose other values are set ids.
@@ -39,6 +54,8 @@ export default function MarketBrowser({
   const [products, setProducts] = useState<SealedProduct[]>([]);
   const [query, setQuery] = useState("");
   const [hideVariants, setHideVariants] = useState(false);
+  const [show, setShow] = useState<Show>("all");
+  const [setValue, setSetValue] = useState<SetValue | null>(null);
   const [itemId, setItemId] = useState("");
   const [card, setCard] = useState<(MarketCard & { id: string }) | null>(null);
   const [sealed, setSealed] = useState<MarketSealed | null>(null);
@@ -79,6 +96,7 @@ export default function MarketBrowser({
     setKind(nextKind);
     setCards([]);
     setProducts([]);
+    setSetValue(null);
     setQuery("");
     clearResult();
     if (!nextSetId || !nextKind) return;
@@ -91,6 +109,8 @@ export default function MarketBrowser({
         if (products.length === 0) setError("No sealed products found for this set.");
         return;
       }
+      // A master set opens on its total value.
+      const valueLoaded = isMaster ? loadValue(nextSetId, show, current) : null;
       const { cards } = await market<{ cards: CardOption[] }>(
         isMaster ? { action: "masterCards", id: nextSetId.slice(MASTER.length) } : { action: "cards", setId: nextSetId }
       );
@@ -103,13 +123,34 @@ export default function MarketBrowser({
         )
       );
       if (cards.length === 0) setError("No cards found here.");
+      await valueLoaded;
     });
+  }
+
+  async function loadValue(master: string, which: Show, current: () => boolean) {
+    const { value } = await market<{ value: SetValue }>({
+      action: "masterValue",
+      id: master.slice(MASTER.length),
+      show: which,
+    });
+    if (current()) setSetValue(value);
+  }
+
+  function pickShow(which: Show) {
+    setShow(which);
+    setSetValue(null);
+    clearResult();
+    load((current) => loadValue(setId, which, current));
   }
 
   function pickCard(id: string) {
     clearResult();
     setItemId(id);
-    if (!id) return;
+    // Back to the whole set.
+    if (!id) {
+      if (setId.startsWith(MASTER) && !setValue) load((current) => loadValue(setId, show, current));
+      return;
+    }
     load(async (current) => {
       const { card } = await market<{ card: MarketCard | null }>({ action: "card", id });
       if (!current()) return;
@@ -128,8 +169,13 @@ export default function MarketBrowser({
     });
   }
 
+  const isMaster = setId.startsWith(MASTER);
   const matches = cards.filter(
-    (c) => !(hideVariants && c.isVariant) && matchesCardQuery(c.name, c.number, query, c.setName)
+    (c) =>
+      !(hideVariants && c.isVariant) &&
+      !(isMaster && show === "owned" && !c.hasOwned) &&
+      !(isMaster && show === "unowned" && !c.hasMissing) &&
+      matchesCardQuery(c.name, c.number, query, c.setName)
   );
   const officialSets = sets.filter((s) => !s.isExtra);
   const extraSets = sets.filter((s) => s.isExtra);
@@ -204,6 +250,24 @@ export default function MarketBrowser({
 
       {kind === "cards" && (
         <>
+          {isMaster && (
+            <div className="grid grid-cols-3 gap-2">
+              {SHOW.map((o) => (
+                <button
+                  key={o.value}
+                  type="button"
+                  // Changing this mid-load would drop the card list.
+                  disabled={loading}
+                  onClick={() => pickShow(o.value)}
+                  className={`rounded-lg py-2 text-xs font-semibold border ${
+                    show === o.value ? "bg-panel-2 border-teal text-ink" : "border-border text-muted"
+                  }`}
+                >
+                  {o.label}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="relative">
             <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
             <input
@@ -225,11 +289,11 @@ export default function MarketBrowser({
             Card {cards.length > 0 && `(${matches.length} of ${cards.length})`}
             <select
               value={itemId}
-              disabled={matches.length === 0}
+              disabled={matches.length === 0 && !isMaster}
               onChange={(e) => pickCard(e.target.value)}
               className={selectClass}
             >
-              <option value="">{matches.length ? "Choose a card…" : "—"}</option>
+              <option value="">{isMaster ? "Entire set" : matches.length ? "Choose a card…" : "—"}</option>
               {matches.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.setName === undefined ? `#${c.number} · ${c.name}` : `${c.name} · ${c.setName} #${c.number}`}
@@ -244,6 +308,28 @@ export default function MarketBrowser({
       {error && <p className="text-sm text-bad">{error}</p>}
 
       {card && <CardResult key={card.id} card={card} onPick={pickCard} />}
+
+      {isMaster && !itemId && setValue && (
+        <div className="bg-panel border border-border rounded-2xl p-4 flex flex-col gap-4">
+          <div>
+            <div className="font-semibold">{masterSets.find((s) => MASTER + s.id === setId)?.name}</div>
+            <div className="text-xs text-muted">
+              {SHOW.find((o) => o.value === show)?.label} · {setValue.printings} printing
+              {setValue.printings === 1 ? "" : "s"}
+            </div>
+            <div className="text-2xl font-bold mt-2">{money(setValue.total)}</div>
+            <div className="text-[11px] text-muted">
+              Market value of one of each
+              {setValue.priced < setValue.printings &&
+                `, not counting ${setValue.printings - setValue.priced} with no price history`}
+            </div>
+          </div>
+          <PriceChart history={setValue.history} />
+          <p className="text-[11px] text-muted">
+            Cards released partway through the chart are counted at their first price before that.
+          </p>
+        </div>
+      )}
 
       {sealed && (
         <div className="bg-panel border border-border rounded-2xl p-4 flex flex-col gap-4">
