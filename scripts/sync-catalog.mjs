@@ -351,6 +351,12 @@ console.log("variation missing:", [...missingLabel].slice(0, 30).map(([k, v]) =>
 // ---------- Write ----------
 
 if (WRITE) {
+  // A source that answers with much less than usual must not overwrite a
+  // good catalog; fail loudly instead.
+  if (all.length < 25000 || sealed.length < 3000) {
+    throw new Error(`Too little data (${all.length} cards, ${sealed.length} sealed); nothing written.`);
+  }
+
   const stamp = new Date().toISOString();
   for (const [table, rows] of [
     ["catalog_sets", [...catalogSets.values()]],
