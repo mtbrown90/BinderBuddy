@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutGrid, Wallet, FolderPlus, Store, MessagesSquare, ShieldAlert, LogOut, TrendingUp } from "lucide-react";
+import { LayoutGrid, Wallet, FolderPlus, Store, MessagesSquare, ShieldAlert, LogOut, TrendingUp, BookOpen } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import Logo from "@/components/Logo";
 
@@ -10,6 +10,7 @@ const TABS = [
   { href: "/", label: "Dashboard", icon: Wallet },
   { href: "/sets", label: "Sets", icon: LayoutGrid },
   { href: "/collection", label: "Collection", icon: FolderPlus },
+  { href: "/binders", label: "Binders", icon: BookOpen },
   { href: "/store", label: "Store", icon: Store },
   { href: "/community", label: "Community", icon: MessagesSquare },
 ];
@@ -35,18 +36,17 @@ export default function NavBar({ isAdmin }: { isAdmin: boolean }) {
           <Logo size={44} />
         </div>
         <nav className="flex gap-1">
-          {tabs.map(({ href, label, icon: Icon }) => {
+          {tabs.map(({ href, label }) => {
             const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
             return (
               <Link
                 key={href}
                 href={href}
-                className={`flex items-center gap-2 py-2 rounded-full text-sm font-medium ${isAdmin ? "px-2.5" : "px-4"} ${
+                className={`flex items-center gap-2 py-2 rounded-full text-sm font-medium px-2.5 ${
                   active ? "bg-panel-2 text-ink border border-border" : "text-muted hover:text-ink"
                 }`}
               >
-                {/* Admins have two extra tabs, which only fit without icons. */}
-                {!isAdmin && <Icon size={15} />} {label}
+                {label}
               </Link>
             );
           })}
@@ -75,7 +75,7 @@ export default function NavBar({ isAdmin }: { isAdmin: boolean }) {
             <Link
               key={href}
               href={href}
-              className={`flex flex-col items-center gap-1 px-2 py-1.5 rounded-xl text-[11px] font-medium ${
+              className={`flex flex-1 min-w-0 flex-col items-center gap-1 py-1.5 rounded-xl text-[10px] font-medium ${
                 active ? "text-teal" : "text-muted"
               }`}
             >
