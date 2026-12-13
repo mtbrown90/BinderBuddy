@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Space_Grotesk } from "next/font/google";
-import { ArrowDown, ArrowUpRight, Check, Palette } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Check } from "lucide-react";
 import Logo from "@/components/Logo";
 
 const display = Space_Grotesk({ subsets: ["latin"], weight: ["700"] });
@@ -70,16 +70,17 @@ function Heading({ first, accent }: { first: string; accent: string }) {
   );
 }
 
-// A sample binder page drawn in CSS: artwork across four pockets, a few cards
-// and one still wanted.
+// A sample binder page: the BinderBuddy card across four pockets, a few drawn
+// cards and one still wanted.
 function SampleBinder() {
   const pocket = "rounded-lg aspect-[5/7] border border-border bg-panel-2";
   return (
     <div aria-hidden className="relative w-full max-w-sm mx-auto lg:mr-0">
       <div className="absolute -inset-10 rounded-full bg-magenta opacity-15 blur-3xl" />
       <div className="relative grid grid-cols-3 gap-2.5 bg-panel border border-border rounded-2xl p-4 shadow-2xl lg:rotate-2">
-        <div className="col-span-2 row-span-2 rounded-lg brand-gradient flex items-center justify-center">
-          <Palette size={40} className="text-white" />
+        <div className="col-span-2 row-span-2 relative">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/binder-card.webp" alt="" className="absolute inset-0 h-full w-full object-contain" />
         </div>
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className={pocket}>
