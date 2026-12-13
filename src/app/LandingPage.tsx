@@ -7,41 +7,41 @@ const display = Space_Grotesk({ subsets: ["latin"], weight: ["700"] });
 
 const PILLARS = [
   {
-    title: "Track it all.",
+    title: "Track It All.",
     body: "Check off official sets card by card and printing by printing, with market prices on what you own and what's left to get.",
     tag: "Official sets and Master Sets",
   },
   {
-    title: "Design your pages.",
+    title: "Design Your Pages.",
     body: "Drag cards into 4, 9, 12 or 16 pocket layouts, spread artwork across pockets the Michi way, and see it before you sleeve it.",
     tag: "Binder planner",
   },
   {
-    title: "Find your people.",
+    title: "Find Your People.",
     body: "Mark cards for trade, message other collectors, share page designs and keep up with local events.",
     tag: "Community first",
   },
 ];
 
 const DETAILS = [
-  ["Master Sets for anything", "Every Piplup, every Water type, or every card by one artist."],
-  ["Printable placeholders", "Card-sized stand-ins for exactly what's missing from a set."],
-  ["What you paid, what it's worth", "Cost, market value and gain or loss on your dashboard."],
-  ["Graded cards too", "Record the grade and value of slabbed cards alongside raw ones."],
+  ["Master Sets For Anything", "Every Piplup, every Water type, or every card by one artist."],
+  ["Printable Placeholders", "Card-sized stand-ins for exactly what's missing from a set."],
+  ["What You Paid, What It's Worth", "Cost, market value and gain or loss on your dashboard."],
+  ["Graded Cards Too", "Record the grade and value of slabbed cards alongside raw ones."],
 ];
 
 const PLANS = [
   {
     name: "Free",
     price: "$0",
-    note: "No card needed",
-    items: ["Collection and official set tracking", "1 Master Set", "1 binder", "Community and trading"],
+    note: "No Card Needed",
+    items: ["Collection and Official Set Tracking", "1 Master Set", "1 Binder", "Community and Trading"],
   },
   {
     name: "Unlimited",
     price: "$4.99",
-    note: "per month, or $49.99 a year",
-    items: ["Everything in Free", "Unlimited Master Sets", "Unlimited binders", "Print your Michi artwork"],
+    note: "Per Month, Or $49.99 A Year",
+    items: ["Everything Is Free", "Unlimited Master Sets", "Unlimited Binders", "Print Your Michi Artwork"],
     highlight: true,
   },
 ];
@@ -114,7 +114,7 @@ export default function LandingPage() {
           </a>
           <nav aria-label="Main navigation" className="hidden md:flex items-center gap-8 text-sm text-muted">
             <a href="#experience" className="hover:text-ink">
-              The experience
+              The Experience
             </a>
             <a href="#features" className="hover:text-ink">
               Features
@@ -125,13 +125,13 @@ export default function LandingPage() {
           </nav>
           <div className="flex items-center gap-4">
             <Link href="/login" className="text-sm font-semibold text-muted hover:text-ink">
-              Log in
+              Log In
             </Link>
             <Link
               href="/signup"
               className="inline-flex items-center gap-2 border border-border rounded-md px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-ink hover:border-magenta"
             >
-              Sign up <ArrowUpRight size={14} className="text-magenta" />
+              Sign Up <ArrowUpRight size={14} className="text-magenta" />
             </Link>
           </div>
         </div>
@@ -141,15 +141,15 @@ export default function LandingPage() {
         <div className="flex flex-col gap-7">
           <Eyebrow>Pokémon collecting, organized</Eyebrow>
           <h1 className={`${display.className} text-5xl sm:text-7xl uppercase tracking-tight leading-[0.92] text-ink`}>
-            Every card.
-            <span className="block text-magenta">Every page.</span>
+            Your Cards.
+            <span className="block text-magenta">Your Way.</span>
           </h1>
           <p className="text-muted text-lg leading-relaxed max-w-md">
             Track what you own, see what&apos;s still missing, and design your dream binder before you touch a sleeve.
           </p>
           <div className="flex flex-wrap gap-3">
             <Link href="/signup" className={primary}>
-              Get started free <ArrowUpRight size={16} />
+              Get Started Free <ArrowUpRight size={16} />
             </Link>
             <a href="#experience" className={secondary}>
               Explore BinderBuddy <ArrowDown size={16} />
@@ -238,7 +238,7 @@ export default function LandingPage() {
                 ))}
               </ul>
               <Link href="/signup" className={plan.highlight ? primary : secondary}>
-                {plan.highlight ? "Start free, upgrade later" : "Create free account"} <ArrowUpRight size={16} />
+                {plan.highlight ? "Start Free, Upgrade Later" : "Create Free Account"} <ArrowUpRight size={16} />
               </Link>
             </div>
           ))}
@@ -257,12 +257,12 @@ export default function LandingPage() {
           </div>
           <div className="flex flex-col items-start gap-4">
             <Link href="/signup" className={primary}>
-              Get started free <ArrowUpRight size={16} />
+              Get Started Free <ArrowUpRight size={16} />
             </Link>
             <p className="text-sm text-muted">
-              Already have an account?{" "}
+              Already Have An Account?{" "}
               <Link href="/login" className="text-ink font-semibold underline">
-                Log in
+                Log In
               </Link>
             </p>
           </div>
