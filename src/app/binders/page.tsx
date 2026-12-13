@@ -46,6 +46,10 @@ export default async function BindersPage() {
         </div>
       )}
 
+      <Link href="/binders/designs" className="inline-block text-sm font-semibold text-teal mb-4">
+        Browse shared page designs
+      </Link>
+
       {allowance.canCreate ? (
         <NewBinderForm />
       ) : (

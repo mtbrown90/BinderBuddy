@@ -5,6 +5,7 @@ import type { AdminUserRow } from "@/types";
 import { listSupplementalCards } from "@/lib/supplementalCards";
 import AdminUserTable from "./AdminUserTable";
 import PromoCatalog from "./PromoCatalog";
+import ReviewQueue, { type HeldDesign } from "./ReviewQueue";
 
 export default async function AdminPage() {
   if (!(await isCurrentUserAdmin())) redirect("/");
@@ -44,11 +45,20 @@ export default async function AdminPage() {
   });
 
   const promoCards = await listSupplementalCards(admin);
+  const [{ data: heldArt }, { data: heldDesigns }] = await Promise.all([
+    admin.from("binder_art").select("id, title, reason").eq("status", "review").order("created_at"),
+    admin
+      .from("binder_designs")
+      .select("id, title, description, reason, pockets, slots")
+      .eq("status", "review")
+      .order("created_at"),
+  ]);
 
   return (
     <div>
       <h1 className="font-semibold text-lg mb-1">Admin</h1>
-      <p className="text-sm text-muted mb-5">Manage the promo catalog and user accounts.</p>
+      <p className="text-sm text-muted mb-5">Review uploads, and manage the promo catalog and user accounts.</p>
+      <ReviewQueue art={heldArt ?? []} designs={(heldDesigns ?? []) as HeldDesign[]} />
       <PromoCatalog cards={promoCards} />
       <h2 className="font-semibold text-sm mb-3">Users</h2>
       <AdminUserTable users={users} />

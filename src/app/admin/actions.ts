@@ -101,6 +101,20 @@ export async function deleteSupplementalCard(id: string) {
   revalidatePath("/admin");
 }
 
+// Decides on uploaded artwork or a shared design that was held back.
+export async function reviewSubmission(kind: "art" | "design", id: string, approve: boolean) {
+  if (!(await isCurrentUserAdmin())) throw new Error("Admins only");
+
+  const admin = createAdminClient();
+  const { error } =
+    kind === "art"
+      ? await admin.from("binder_art").update({ status: approve ? "ok" : "rejected" }).eq("id", id)
+      : await admin.from("binder_designs").update({ status: approve ? "public" : "rejected" }).eq("id", id);
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/admin");
+}
+
 // Uses Supabase Auth's native ban mechanism — enforced at the session
 // layer (a banned user can't sign in or refresh a session at all), not
 // just an app-code convention. There's no literal "forever" duration, so

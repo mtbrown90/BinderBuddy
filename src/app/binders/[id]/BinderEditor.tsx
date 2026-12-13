@@ -2,9 +2,20 @@
 
 import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import { BINDER_LAYOUTS, MAX_PAGES, type Binder, type BinderCard, type BinderSlots } from "@/lib/binders";
+import {
+  BINDER_LAYOUTS,
+  MAX_PAGES,
+  cellsOf,
+  fits,
+  isArt,
+  type Binder,
+  type BinderCard,
+  type BinderSlots,
+} from "@/lib/binders";
 import { saveBinder } from "../actions";
 import CardPicker from "./CardPicker";
+import ArtPanel from "./ArtPanel";
+import SharePage from "./SharePage";
 
 // What's being moved: a card from the picker, or the card in a pocket.
 type Held = { card: BinderCard } | { from: number };
@@ -13,10 +24,13 @@ export default function BinderEditor({
   binder,
   masterSets,
   ownedIds,
+  canPrint,
 }: {
   binder: Binder;
   masterSets: { id: string; name: string }[];
   ownedIds: string[];
+  // Printing artwork comes with the subscription.
+  canPrint: boolean;
 }) {
   const { cols } = BINDER_LAYOUTS[binder.pockets];
   const [slots, setSlots] = useState<BinderSlots>(binder.slots);
@@ -42,16 +56,24 @@ export default function BinderEditor({
   }
 
   function place(what: Held, to: number) {
+    const from = "from" in what ? what.from : undefined;
+    const item = "card" in what ? what.card : slots[what.from];
+    if (from === to) return setHeld(null);
+    const target = slots[to];
+    const single = (c: BinderCard) => (c.w ?? 1) === 1 && (c.h ?? 1) === 1;
     const next = { ...slots };
-    if ("card" in what) {
-      next[to] = what.card;
+
+    if (target && single(target) && single(item)) {
+      // Two single pockets swap (or the new card replaces the old one).
+      next[to] = item;
+      if (from !== undefined) next[from] = target;
     } else {
-      if (what.from === to) return setHeld(null);
-      // Moving onto a filled pocket swaps the two.
-      const moving = slots[what.from];
-      if (slots[to]) next[what.from] = slots[to];
-      else delete next[what.from];
-      next[to] = moving;
+      if (from !== undefined) delete next[from];
+      if (!fits(next, to, item, binder.pockets)) {
+        setStatus("It doesn't fit there. Clear the pockets it would cover first.");
+        return;
+      }
+      next[to] = item;
     }
     setHeld(null);
     commit(next);
@@ -74,6 +96,11 @@ export default function BinderEditor({
   // The card being dragged; kept in a ref so dragging doesn't re-render.
   const dragged = useRef<Held | null>(null);
   const start = page * binder.pockets;
+  // Pockets hidden under a piece of artwork.
+  const covered = new Set(
+    Object.entries(slots).flatMap(([at, card]) => cellsOf(Number(at), card, binder.pockets) ?? [])
+  );
+  const hasArt = Object.values(slots).some(isArt);
   const lastPageHasCards = Object.keys(slots).some((i) => Number(i) >= (pages - 1) * binder.pockets);
   const pageButton = "flex items-center justify-center bg-panel-2 border border-border rounded-lg p-1.5 disabled:opacity-40";
 
@@ -98,9 +125,19 @@ export default function BinderEditor({
         {Array.from({ length: binder.pockets }, (_, n) => {
           const position = start + n;
           const card = slots[position];
+          if (!card && covered.has(position)) return null;
           const lifted = held && "from" in held && held.from === position;
+          const w = card?.w ?? 1;
+          const h = card?.h ?? 1;
           return (
-            <div key={position} className="relative group">
+            <div
+              key={position}
+              className="relative group"
+              style={{
+                gridColumn: `${(n % cols) + 1} / span ${w}`,
+                gridRow: `${Math.floor(n / cols) + 1} / span ${h}`,
+              }}
+            >
               <button
                 draggable={Boolean(card)}
                 onDragStart={() => (dragged.current = { from: position })}
@@ -112,9 +149,10 @@ export default function BinderEditor({
                 }}
                 onClick={() => (held ? place(held, position) : card && setHeld({ from: position }))}
                 aria-label={card ? `${card.name}, pocket ${n + 1}` : `Empty pocket ${n + 1}`}
-                className={`block w-full aspect-[5/7] rounded-lg overflow-hidden border ${
+                className={`block w-full h-full rounded-lg overflow-hidden border ${
                   card ? "border-transparent" : "border-dashed border-border"
                 } ${lifted ? "ring-2 ring-ink" : ""}`}
+                style={{ aspectRatio: `${5 * w} / ${7 * h}` }}
               >
                 {card ? (
                   card.image ? (
@@ -123,7 +161,7 @@ export default function BinderEditor({
                       src={card.image}
                       alt={card.name}
                       draggable={false}
-                      className={`w-full h-full object-cover ${owned.has(card.id) ? "" : "opacity-40 grayscale"}`}
+                      className={`w-full h-full object-cover ${isArt(card) || owned.has(card.id) ? "" : "opacity-40 grayscale"}`}
                     />
                   ) : (
                     <span className="flex h-full items-center justify-center p-1 text-[10px] text-muted text-center">
@@ -174,6 +212,24 @@ export default function BinderEditor({
       <p className="text-[11px] text-muted">
         Drag a card into a pocket, or tap it and then tap the pocket. Faded cards aren&apos;t in your collection yet.
       </p>
+
+      <div className="flex flex-wrap items-center gap-4">
+        <SharePage binderId={binder.id} page={page} />
+        {hasArt &&
+          (canPrint ? (
+            <a href={`/api/binders/${binder.id}/art-pdf`} target="_blank" className="text-xs font-semibold text-teal">
+              Print artwork (PDF)
+            </a>
+          ) : (
+            <span className="text-xs text-muted">Printing artwork comes with the subscription.</span>
+          ))}
+      </div>
+
+      <ArtPanel
+        pockets={binder.pockets}
+        selectedId={held && "card" in held ? held.card.id : null}
+        onPick={(card) => setHeld({ card })}
+      />
 
       <CardPicker
         masterSets={masterSets}
