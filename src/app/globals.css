@@ -38,3 +38,13 @@ body {
 .brand-gradient {
   background: linear-gradient(120deg, var(--teal), var(--magenta));
 }
+
+/* The landing page runs edge to edge; every other page keeps the app's
+   narrow column from the root layout. */
+main:has(> [data-landing]) {
+  max-width: none;
+  padding: 0;
+}
+html:has([data-landing]) {
+  scroll-behavior: smooth;
+}

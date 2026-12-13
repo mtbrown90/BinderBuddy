@@ -1,43 +1,33 @@
 import Link from "next/link";
-import { BookOpen, Check, FileDown, LayoutGrid, MessagesSquare, Palette, TrendingUp, Wallet } from "lucide-react";
+import { Space_Grotesk } from "next/font/google";
+import { ArrowDown, ArrowUpRight, Check, Palette } from "lucide-react";
 import Logo from "@/components/Logo";
 
-const FEATURES = [
+const display = Space_Grotesk({ subsets: ["latin"], weight: ["700"] });
+
+const PILLARS = [
   {
-    icon: LayoutGrid,
-    title: "Track official sets",
-    body: "Check off what you own, card by card and printing by printing, from the classics to the newest releases.",
+    title: "Track it all.",
+    body: "Check off official sets card by card and printing by printing, with market prices on what you own and what's left to get.",
+    tag: "Official sets and Master Sets",
   },
   {
-    icon: Wallet,
-    title: "Build Master Sets",
-    body: "A checklist for anything you collect: every Piplup, every Water type, every card by one artist.",
+    title: "Design your pages.",
+    body: "Drag cards into 4, 9, 12 or 16 pocket layouts, spread artwork across pockets the Michi way, and see it before you sleeve it.",
+    tag: "Binder planner",
   },
   {
-    icon: TrendingUp,
-    title: "Know what it's worth",
-    body: "See market prices on your cards, what you paid, and what it would cost to finish a set.",
+    title: "Find your people.",
+    body: "Mark cards for trade, message other collectors, share page designs and keep up with local events.",
+    tag: "Community first",
   },
-  {
-    icon: BookOpen,
-    title: "Plan your binder",
-    body: "Drag cards into 4, 9, 12 or 16 pocket pages before you sleeve them. Cards you still need show faded.",
-  },
-  {
-    icon: Palette,
-    title: "Michi method layouts",
-    body: "Spread artwork across pockets, share your page designs and copy ones you like.",
-  },
-  {
-    icon: FileDown,
-    title: "Printable placeholders",
-    body: "Print card-sized stand-ins for exactly what's missing, ready to slot into empty pockets.",
-  },
-  {
-    icon: MessagesSquare,
-    title: "Trade and connect",
-    body: "Mark cards for trade, message other collectors and find events on the community calendar.",
-  },
+];
+
+const DETAILS = [
+  ["Master Sets for anything", "Every Piplup, every Water type, or every card by one artist."],
+  ["Printable placeholders", "Card-sized stand-ins for exactly what's missing from a set."],
+  ["What you paid, what it's worth", "Cost, market value and gain or loss on your dashboard."],
+  ["Graded cards too", "Record the grade and value of slabbed cards alongside raw ones."],
 ];
 
 const PLANS = [
@@ -45,133 +35,248 @@ const PLANS = [
     name: "Free",
     price: "$0",
     note: "No card needed",
-    items: ["Track your collection and official sets", "1 Master Set", "1 binder", "Community and trading"],
+    items: ["Collection and official set tracking", "1 Master Set", "1 binder", "Community and trading"],
   },
   {
     name: "Unlimited",
-    price: "$4.99/mo",
-    note: "or $49.99 a year",
+    price: "$4.99",
+    note: "per month, or $49.99 a year",
     items: ["Everything in Free", "Unlimited Master Sets", "Unlimited binders", "Print your Michi artwork"],
     highlight: true,
   },
 ];
 
-// A sample binder page drawn in CSS: artwork across four pockets, with a few
-// cards owned and one still wanted.
-function SamplePage() {
-  const pocket = "rounded-md aspect-[5/7] border";
+const shell = "max-w-6xl w-full mx-auto px-5 sm:px-8";
+const primary =
+  "inline-flex items-center justify-between gap-6 bg-magenta text-white text-sm font-bold rounded-md px-6 py-3.5 hover:brightness-110";
+const secondary =
+  "inline-flex items-center justify-between gap-6 border border-border text-ink text-sm font-bold rounded-md px-6 py-3.5 hover:bg-panel-2";
+
+function Eyebrow({ children }: { children: React.ReactNode }) {
   return (
-    <div aria-hidden className="grid grid-cols-3 gap-2 w-full max-w-64 bg-panel border border-border rounded-2xl p-3">
-      <div className="col-span-2 row-span-2 rounded-md brand-gradient flex items-center justify-center">
-        <Palette size={28} className="text-[#0b0c14]" />
-      </div>
-      {[0, 1, 2, 3].map((i) => (
-        <div key={i} className={`${pocket} border-border bg-panel-2`}>
-          <div className="m-1.5 h-2/5 rounded-sm bg-teal opacity-60" />
-          <div className="mx-1.5 h-1 rounded bg-border" />
-        </div>
-      ))}
-      <div className={`${pocket} border-dashed border-border`} />
-    </div>
+    <p className="flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.2em] text-muted">
+      <span className="h-1.5 w-1.5 rounded-full bg-magenta" />
+      {children}
+    </p>
   );
 }
 
-function SignUpLink({ children }: { children: React.ReactNode }) {
+function Heading({ first, accent }: { first: string; accent: string }) {
   return (
-    <Link href="/signup" className="brand-gradient text-[#0b0c14] font-bold rounded-lg px-6 py-3 text-center">
-      {children}
-    </Link>
+    <h2 className={`${display.className} text-4xl sm:text-5xl uppercase tracking-tight leading-[0.95] text-ink`}>
+      {first}
+      <span className="block text-magenta">{accent}</span>
+    </h2>
+  );
+}
+
+// A sample binder page drawn in CSS: artwork across four pockets, a few cards
+// and one still wanted.
+function SampleBinder() {
+  const pocket = "rounded-lg aspect-[5/7] border border-border bg-panel-2";
+  return (
+    <div aria-hidden className="relative w-full max-w-sm mx-auto lg:mr-0">
+      <div className="absolute -inset-10 rounded-full bg-magenta opacity-15 blur-3xl" />
+      <div className="relative grid grid-cols-3 gap-2.5 bg-panel border border-border rounded-2xl p-4 shadow-2xl lg:rotate-2">
+        <div className="col-span-2 row-span-2 rounded-lg brand-gradient flex items-center justify-center">
+          <Palette size={40} className="text-white" />
+        </div>
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className={pocket}>
+            <div className={`m-2 h-2/5 rounded ${i % 2 ? "bg-magenta" : "bg-teal"} opacity-70`} />
+            <div className="mx-2 h-1.5 rounded bg-border" />
+            <div className="mx-2 mt-1.5 h-1.5 w-1/2 rounded bg-border" />
+          </div>
+        ))}
+        <div className="rounded-lg aspect-[5/7] border border-dashed border-border" />
+      </div>
+      <p className="relative mt-5 flex items-center justify-end gap-3 text-[10px] uppercase tracking-[0.2em] text-ink">
+        <span className={`${display.className} text-2xl text-magenta`}>01</span>
+        <span className="leading-relaxed">
+          Your next page
+          <br />
+          starts here
+        </span>
+      </p>
+    </div>
   );
 }
 
 export default function LandingPage() {
   return (
-    <div className="flex flex-col gap-16 pb-8">
-      <section className="flex flex-col items-center text-center gap-5 pt-6">
-        <Logo size={120} />
-        <div className="flex flex-col gap-3 max-w-xl">
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-ink">
-            Your collection, organized like your dream binder
+    // Clip, not hidden: it stops the hero glow causing sideways scroll without
+    // breaking the sticky header.
+    <div data-landing className="flex flex-col overflow-x-clip">
+      <header className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur">
+        <div className={`${shell} flex items-center justify-between gap-4 py-3`}>
+          <a href="#home" aria-label="BinderBuddy home">
+            <Logo size={52} />
+          </a>
+          <nav aria-label="Main navigation" className="hidden md:flex items-center gap-8 text-sm text-muted">
+            <a href="#experience" className="hover:text-ink">
+              The experience
+            </a>
+            <a href="#features" className="hover:text-ink">
+              Features
+            </a>
+            <a href="#pricing" className="hover:text-ink">
+              Pricing
+            </a>
+          </nav>
+          <div className="flex items-center gap-4">
+            <Link href="/login" className="text-sm font-semibold text-muted hover:text-ink">
+              Log in
+            </Link>
+            <Link
+              href="/signup"
+              className="inline-flex items-center gap-2 border border-border rounded-md px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-ink hover:border-magenta"
+            >
+              Sign up <ArrowUpRight size={14} className="text-magenta" />
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      <section id="home" className={`${shell} grid lg:grid-cols-2 gap-14 items-center py-16 sm:py-24`}>
+        <div className="flex flex-col gap-7">
+          <Eyebrow>Pokémon collecting, organized</Eyebrow>
+          <h1 className={`${display.className} text-5xl sm:text-7xl uppercase tracking-tight leading-[0.92] text-ink`}>
+            Every card.
+            <span className="block text-magenta">Every page.</span>
           </h1>
-          <p className="text-muted text-base">
-            Track the Pokémon cards you own, see what&apos;s still missing, and design your binder pages before you
-            touch a sleeve.
+          <p className="text-muted text-lg leading-relaxed max-w-md">
+            Track what you own, see what&apos;s still missing, and design your dream binder before you touch a sleeve.
           </p>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/signup" className={primary}>
+              Get started free <ArrowUpRight size={16} />
+            </Link>
+            <a href="#experience" className={secondary}>
+              Explore BinderBuddy <ArrowDown size={16} />
+            </a>
+          </div>
+          <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-4 text-[10px] font-bold uppercase tracking-[0.18em] text-muted">
+            <li>Free to start</li>
+            <li className="text-magenta">•</li>
+            <li>Built for collectors</li>
+            <li className="text-magenta">•</li>
+            <li>Made for community</li>
+          </ul>
         </div>
-        <div className="flex flex-col sm:flex-row gap-3 w-full max-w-xs sm:max-w-none sm:justify-center">
-          <SignUpLink>Get started free</SignUpLink>
-          <Link
-            href="/login"
-            className="border border-border text-ink font-semibold rounded-lg px-6 py-3 text-center hover:bg-panel-2"
-          >
-            Log in
-          </Link>
-        </div>
-        <SamplePage />
+        <SampleBinder />
       </section>
 
-      <section className="flex flex-col gap-4">
-        <h2 className="text-xl font-bold text-ink text-center">Everything for the way you collect</h2>
-        <div className="grid sm:grid-cols-2 gap-3">
-          {FEATURES.map(({ icon: Icon, title, body }) => (
-            <div key={title} className="flex flex-col gap-2 bg-panel border border-border rounded-2xl p-5 last:sm:col-span-2">
-              <div className="flex items-center gap-2">
-                <Icon size={18} className="text-teal" />
-                <h3 className="font-semibold text-ink text-sm">{title}</h3>
-              </div>
-              <p className="text-muted text-sm">{body}</p>
-            </div>
+      <div className="h-1.5 brand-gradient" />
+
+      <section id="experience" className={`${shell} scroll-mt-20 py-20 sm:py-28 flex flex-col gap-12`}>
+        <div className="grid lg:grid-cols-2 gap-8 items-end">
+          <div className="flex flex-col gap-5">
+            <Eyebrow>01 / The experience</Eyebrow>
+            <Heading first="Come for the checklist." accent="Stay for the binder." />
+          </div>
+          <p className="text-muted leading-relaxed max-w-md">
+            Whether you&apos;re finishing your first set or chasing every printing of a favorite Pokémon, BinderBuddy
+            keeps the list straight so you can enjoy the collecting.
+          </p>
+        </div>
+        <div className="grid md:grid-cols-3 gap-3">
+          {PILLARS.map((p, i) => (
+            <article
+              key={p.title}
+              className="flex flex-col gap-5 bg-panel border border-border rounded-lg p-7 hover:border-magenta transition-colors"
+            >
+              <span className="text-[11px] font-bold text-muted">0{i + 1}</span>
+              <h3 className={`${display.className} text-2xl text-ink`}>{p.title}</h3>
+              <p className="text-sm text-muted leading-relaxed flex-1">{p.body}</p>
+              <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted">{p.tag}</span>
+            </article>
           ))}
         </div>
       </section>
 
-      <section className="flex flex-col gap-4">
-        <h2 className="text-xl font-bold text-ink text-center">Start free, upgrade when you need to</h2>
-        <div className="grid sm:grid-cols-2 gap-3">
+      <section id="features" className="scroll-mt-20 border-y border-border bg-panel">
+        <div className={`${shell} grid lg:grid-cols-2 gap-12 py-20 sm:py-28`}>
+          <div className="flex flex-col gap-5">
+            <Eyebrow>02 / The details</Eyebrow>
+            <Heading first="Know what you have." accent="And what's next." />
+          </div>
+          <dl className="flex flex-col divide-y divide-border">
+            {DETAILS.map(([title, body]) => (
+              <div key={title} className="flex flex-col gap-1.5 py-5 first:pt-0 last:pb-0">
+                <dt className={`${display.className} text-lg text-ink`}>{title}</dt>
+                <dd className="text-sm text-muted">{body}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      <section id="pricing" className={`${shell} scroll-mt-20 py-20 sm:py-28 flex flex-col gap-12`}>
+        <div className="flex flex-col gap-5">
+          <Eyebrow>03 / Pricing</Eyebrow>
+          <Heading first="Start free." accent="Go unlimited." />
+        </div>
+        <div className="grid md:grid-cols-2 gap-3 max-w-3xl">
           {PLANS.map((plan) => (
             <div
               key={plan.name}
-              className={`flex flex-col gap-3 bg-panel border rounded-2xl p-5 ${
-                plan.highlight ? "border-teal" : "border-border"
+              className={`flex flex-col gap-6 bg-panel border rounded-lg p-8 ${
+                plan.highlight ? "border-magenta" : "border-border"
               }`}
             >
               <div>
-                <h3 className="font-semibold text-ink text-sm">{plan.name}</h3>
-                <div className="text-2xl font-extrabold text-ink mt-1">{plan.price}</div>
-                <div className="text-xs text-muted">{plan.note}</div>
+                <h3 className="text-[11px] font-bold uppercase tracking-[0.2em] text-muted">{plan.name}</h3>
+                <div className={`${display.className} text-5xl text-ink mt-3`}>{plan.price}</div>
+                <div className="text-xs text-muted mt-1">{plan.note}</div>
               </div>
-              <ul className="flex flex-col gap-1.5">
+              <ul className="flex flex-col gap-3 flex-1">
                 {plan.items.map((item) => (
-                  <li key={item} className="flex items-start gap-2 text-sm text-muted">
-                    <Check size={14} className="text-good mt-1 shrink-0" />
+                  <li key={item} className="flex items-start gap-2.5 text-sm text-ink">
+                    <Check size={15} className="text-magenta mt-0.5 shrink-0" />
                     {item}
                   </li>
                 ))}
               </ul>
+              <Link href="/signup" className={plan.highlight ? primary : secondary}>
+                {plan.highlight ? "Start free, upgrade later" : "Create free account"} <ArrowUpRight size={16} />
+              </Link>
             </div>
           ))}
         </div>
-        <p className="text-xs text-muted text-center">
+        <p className="text-xs text-muted max-w-3xl">
           Also sold one at a time: auto-filled Master Sets from $2.99 (each adds a binder) and placeholder PDFs from
           $2.00.
         </p>
       </section>
 
-      <section className="flex flex-col items-center text-center gap-4 bg-panel border border-border rounded-2xl p-8">
-        <h2 className="text-xl font-bold text-ink">Ready to fill those pockets?</h2>
-        <p className="text-muted text-sm max-w-sm">Create a free account and start checking off your collection.</p>
-        <SignUpLink>Get started free</SignUpLink>
-        <p className="text-sm text-muted">
-          Already have an account?{" "}
-          <Link href="/login" className="text-teal font-medium">
-            Log in
-          </Link>
-        </p>
+      <section className="border-t border-border bg-panel">
+        <div className={`${shell} flex flex-col lg:flex-row lg:items-end justify-between gap-8 py-20`}>
+          <div className="flex flex-col gap-5">
+            <Eyebrow>04 / Your move</Eyebrow>
+            <Heading first="Fill the" accent="empty pockets." />
+          </div>
+          <div className="flex flex-col items-start gap-4">
+            <Link href="/signup" className={primary}>
+              Get started free <ArrowUpRight size={16} />
+            </Link>
+            <p className="text-sm text-muted">
+              Already have an account?{" "}
+              <Link href="/login" className="text-ink font-semibold underline">
+                Log in
+              </Link>
+            </p>
+          </div>
+        </div>
       </section>
 
-      <footer className="text-center text-xs text-muted">
-        BinderBuddy is a fan-made app. It isn&apos;t affiliated with or endorsed by Nintendo, The Pokémon Company,
-        Creatures Inc. or GAME FREAK.
+      <footer className="border-t border-border">
+        <div className={`${shell} flex flex-col sm:flex-row items-center justify-between gap-4 py-8 text-xs text-muted`}>
+          <Logo size={40} />
+          <p className="max-w-xl text-center sm:text-right">
+            BinderBuddy is a fan-made app. It isn&apos;t affiliated with or endorsed by Nintendo, The Pokémon Company,
+            Creatures Inc. or GAME FREAK.
+          </p>
+        </div>
       </footer>
     </div>
   );
