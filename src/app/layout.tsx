@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import NavBar from "@/components/NavBar";
+import { SITE_URL } from "@/lib/siteUrl";
 import { createClient } from "@/lib/supabase/server";
 import { isCurrentUserAdmin } from "@/lib/admin";
 
@@ -15,9 +16,17 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const title = "BinderBuddy: Pokémon card collection tracker and binder planner";
+const description =
+  "Track your Pokémon TCG collection, see what's missing from every set, and plan binder pages, including Michi method layouts. Free to start.";
+
 export const metadata: Metadata = {
-  title: "BinderBuddy",
-  description: "Track your Pokémon TCG collection — standard and custom sets.",
+  metadataBase: new URL(SITE_URL),
+  title,
+  description,
+  // What shows when the site's link is shared.
+  openGraph: { title, description, siteName: "BinderBuddy", type: "website", images: ["/logo-512.png"] },
+  twitter: { card: "summary", title, description, images: ["/logo-512.png"] },
 };
 
 export const viewport: Viewport = {
