@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Space_Grotesk } from "next/font/google";
 import { ArrowDown, ArrowUpRight, Check } from "lucide-react";
 import Logo from "@/components/Logo";
+import InstallAppButton from "@/components/InstallAppButton";
 
 const display = Space_Grotesk({ subsets: ["latin"], weight: ["700"] });
 
@@ -155,6 +156,7 @@ export default function LandingPage() {
             <a href="#experience" className={secondary}>
               Explore BinderBuddy <ArrowDown size={16} />
             </a>
+            <InstallAppButton className={secondary} />
           </div>
           <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-4 text-[10px] font-bold uppercase tracking-[0.18em] text-muted">
             <li>Free to start</li>

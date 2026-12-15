@@ -27,6 +27,8 @@ export const metadata: Metadata = {
   // What shows when the site's link is shared.
   openGraph: { title, description, siteName: "BinderBuddy", type: "website", images: ["/logo-512.png"] },
   twitter: { card: "summary", title, description, images: ["/logo-512.png"] },
+  // iPhones read these, not the manifest, when added to the home screen.
+  appleWebApp: { capable: true, title: "BinderBuddy", statusBarStyle: "black" },
 };
 
 export const viewport: Viewport = {
