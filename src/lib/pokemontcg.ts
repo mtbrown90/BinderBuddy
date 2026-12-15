@@ -1,3 +1,5 @@
+import { keywordQuery } from "@/lib/cardKeywords";
+
 // Thin wrapper around the pokemontcg.io v2 REST API. Server-side only
 // (uses the API key, and Next.js will cache these fetches).
 const BASE_URL = "https://api.pokemontcg.io/v2";
@@ -101,6 +103,10 @@ const TRAILING_NUMBER = /^(.*\S)\s+(\S*\d\S*)$/;
 
 export async function searchCards(query: string): Promise<PokemonCard[]> {
   const trimmed = query.trim();
+  const keyword = keywordQuery(trimmed);
+  if (keyword) {
+    return get<PokemonCard[]>(`/cards?q=${encodeURIComponent(keyword)}&orderBy=-set.releaseDate&pageSize=50`);
+  }
   const match = trimmed.match(TRAILING_NUMBER);
 
   const clauses = match
@@ -132,17 +138,35 @@ export async function getCardsByIds(ids: string[]): Promise<PokemonCard[]> {
   return all;
 }
 
-// Every official printing whose name exactly matches (used by the paid
-// auto-populate feature — deliberately exact, not the wildcard substring
-// match searchCards() uses for interactive search, so "Piplup" doesn't
-// also pull in unrelated cards that merely mention it).
+// What an auto-populate search means: a keyword such as "Tag Team", or else a
+// card name — matched as whole words, not the wildcard substring searchCards()
+// uses, so "Piplup" doesn't pull in unrelated cards.
+function nameQuery(name: string) {
+  return keywordQuery(name) ?? `name:"${escapeQueryValue(name)}"`;
+}
+
+// How many official cards a search would add, without fetching them all.
+export async function countCardsByName(name: string): Promise<number> {
+  const json = await getRaw(`/cards?q=${encodeURIComponent(nameQuery(name))}&pageSize=1&select=id`);
+  return json.totalCount;
+}
+
+export async function countCardsByArtist(artist: string): Promise<number> {
+  const q = `artist:"${escapeQueryValue(artist)}"`;
+  const json = await getRaw(`/cards?q=${encodeURIComponent(q)}&pageSize=1&select=id`);
+  return json.totalCount;
+}
+
+// Every official printing a name or keyword search matches (used by the paid
+// auto-populate feature).
 export async function findAllCardsByName(name: string): Promise<PokemonCard[]> {
   const pageSize = 250;
-  const q = `name:"${escapeQueryValue(name)}"`;
+  const q = nameQuery(name);
   const all: PokemonCard[] = [];
 
   for (let page = 1; page <= 10; page++) {
-    const json = await getRaw(`/cards?q=${encodeURIComponent(q)}&pageSize=${pageSize}&page=${page}`);
+    // Ordered by id so pages don't repeat or drop cards.
+    const json = await getRaw(`/cards?q=${encodeURIComponent(q)}&orderBy=id&pageSize=${pageSize}&page=${page}`);
     const batch = json.data as PokemonCard[];
     all.push(...batch);
     if (batch.length < pageSize || all.length >= json.totalCount) break;

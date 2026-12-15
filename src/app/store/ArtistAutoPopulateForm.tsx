@@ -6,6 +6,7 @@ import { BULK_AUTOPOPULATE_PRICE_CENTS } from "@/lib/pricing";
 import type { MasterSet } from "@/types";
 import MasterSetSelect, { NEW_MASTER_SET_VALUE } from "./MasterSetSelect";
 import { resolveMasterSetId } from "./resolveMasterSetId";
+import { checkSearch } from "./actions";
 
 export default function ArtistAutoPopulateForm({ masterSets }: { masterSets: MasterSet[] }) {
   const [masterSetId, setMasterSetId] = useState(masterSets[0]?.id ?? NEW_MASTER_SET_VALUE);
@@ -26,6 +27,13 @@ export default function ArtistAutoPopulateForm({ masterSets }: { masterSets: Mas
 
     setPending(true);
     setError(null);
+
+    const problem = await checkSearch([`artist:${trimmed}`]);
+    if (problem) {
+      setError(problem);
+      setPending(false);
+      return;
+    }
 
     const target = await resolveMasterSetId(masterSetId, newMasterSetName);
     if ("error" in target) {

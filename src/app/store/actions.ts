@@ -2,6 +2,13 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+import { searchProblem } from "@/lib/fulfillMastersetPurchase";
+
+// Run before a purchase form creates a new master set, so a search that
+// matches nothing doesn't leave an empty one behind.
+export async function checkSearch(queryNames: string[]): Promise<string | null> {
+  return searchProblem(await createClient(), queryNames);
+}
 
 // Creates a master set and returns its id without redirecting — used when
 // a purchase form's "create new master set" option is chosen, so the new

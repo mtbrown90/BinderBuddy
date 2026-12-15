@@ -5,7 +5,7 @@ import { Sparkles } from "lucide-react";
 import { POKEMON_TYPES, TYPE_COLORS, type PokemonType } from "@/lib/pokemontcg";
 import { autoPopulatePriceCents, BULK_AUTOPOPULATE_PRICE_CENTS } from "@/lib/pricing";
 import type { MasterSet } from "@/types";
-import { createMasterSetForPurchase } from "@/app/store/actions";
+import { checkSearch, createMasterSetForPurchase } from "@/app/store/actions";
 import PlaceholderPdfForm from "@/app/store/PlaceholderPdfForm";
 
 // Light backgrounds need dark chip text for contrast; the rest read fine
@@ -55,7 +55,7 @@ export default function PurchaseMasterSetForm({
       return;
     }
     if (mode === "name" && queryNames.length === 0) {
-      setError("Enter at least one Pokémon name");
+      setError("Enter a Pokémon name or keyword");
       return;
     }
     if (mode === "artist" && !artist.trim()) {
@@ -65,6 +65,14 @@ export default function PurchaseMasterSetForm({
 
     setPending(true);
     setError(null);
+
+    const problem =
+      mode === "type" ? null : await checkSearch(mode === "name" ? queryNames : [`artist:${artist.trim()}`]);
+    if (problem) {
+      setError(problem);
+      setPending(false);
+      return;
+    }
 
     const target = await createMasterSetForPurchase(newMasterSetName);
     if ("error" in target) {
@@ -108,7 +116,7 @@ export default function PurchaseMasterSetForm({
           onChange={(e) => setMode(e.target.value as Mode)}
           className="bg-panel-2 border border-border rounded-lg px-3 py-2 text-ink text-sm"
         >
-          <option value="name">Pokémon name(s)</option>
+          <option value="name">Pokémon name or keyword</option>
           <option value="type">Energy type</option>
           <option value="artist">Artist</option>
           <option value="pdf">Placeholder PDF</option>
@@ -132,17 +140,17 @@ export default function PurchaseMasterSetForm({
           {mode === "name" && (
             <>
               <label className="flex flex-col gap-1.5 text-xs text-muted">
-                Pokémon name(s)
+                Pokémon name(s) or keyword
                 <input
                   value={names}
                   onChange={(e) => setNames(e.target.value)}
-                  placeholder="e.g. Piplup, or Piplup, Prinplup, Empoleon"
+                  placeholder="e.g. Piplup, Tag Team, or Shiny Charizard"
                   className="bg-panel-2 border border-border rounded-lg px-3 py-2 text-ink text-sm"
                 />
               </label>
               <p className="text-[11px] text-muted -mt-1">
-                Separate multiple names with commas — the more you add per purchase, the cheaper it is
-                per Pokémon. 1 name: $2.99 · 2: $4.99 · 3: $5.99 · each one after that: +$1.00.
+                Keywords like Tag Team, Shiny, Gold Star, Mega or Illustration Rare work too. Separate
+                searches with commas. 1: $2.99 · 2: $4.99 · 3: $5.99 · each one after that: +$1.00.
               </p>
             </>
           )}

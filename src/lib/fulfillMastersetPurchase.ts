@@ -4,6 +4,8 @@ import {
   findAllCardsByType,
   findAllCardsByArtist,
   cardVariations,
+  countCardsByName,
+  countCardsByArtist,
   type PokemonCard,
 } from "@/lib/pokemontcg";
 import {
@@ -99,6 +101,27 @@ async function rowsForQuery(
   ];
 }
 
+// Why a search shouldn't be sold, or null if every entry matches something —
+// otherwise a typo buys an empty master set.
+export async function searchProblem(client: AnySupabaseClient, queryNames: string[]): Promise<string | null> {
+  try {
+    const supplemental = await listSupplementalCards(client);
+    const empty: string[] = [];
+    for (const entry of queryNames) {
+      if (entry.startsWith(TYPE_PREFIX) || supplemental.some((s) => supplementalMatchesQuery(s, entry))) continue;
+      const isArtist = entry.startsWith(ARTIST_PREFIX);
+      const term = isArtist ? entry.slice(ARTIST_PREFIX.length) : entry;
+      const count = await (isArtist ? countCardsByArtist(term) : countCardsByName(term));
+      if (count === 0) empty.push(term);
+    }
+    return empty.length
+      ? `No cards found for ${empty.map((t) => `"${t}"`).join(", ")}. Check the spelling. You haven't been charged.`
+      : null;
+  } catch {
+    return "Couldn't check that search just now. Please try again. You haven't been charged.";
+  }
+}
+
 // Shared by the Stripe webhook (after a real payment) and the admin free-
 // access bypass (no payment at all) — both need the exact same "fetch
 // these queries from pokemontcg.io and add the cards" behavior, and both
@@ -113,10 +136,10 @@ export async function fulfillMastersetPurchase(
 
   for (const entry of queryNames) {
     const rows = await rowsForQuery(client, masterSetId, entry, supplemental);
-    if (rows.length === 0) continue;
+    if (rows.length > 0) await upsertChecklistRows(client, rows);
 
-    await upsertChecklistRows(client, rows);
-
+    // Saved even when nothing came back, so that if the card service was down,
+    // "check for new cards" on a set with other cards runs this search again.
     await client.from("master_set_queries").insert({
       master_set_id: masterSetId,
       query_name: entry,

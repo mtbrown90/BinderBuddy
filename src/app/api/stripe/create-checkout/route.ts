@@ -5,7 +5,7 @@ import { getStripe } from "@/lib/stripe";
 import { autoPopulatePriceCents, BULK_AUTOPOPULATE_PRICE_CENTS } from "@/lib/pricing";
 import { POKEMON_TYPES } from "@/lib/pokemontcg";
 import { isCurrentUserAdmin } from "@/lib/admin";
-import { fulfillMastersetPurchase } from "@/lib/fulfillMastersetPurchase";
+import { fulfillMastersetPurchase, searchProblem } from "@/lib/fulfillMastersetPurchase";
 
 // A purchase is one of: a list of Pokémon names, a single energy type, or a
 // single artist. The latter two are stored as a single-element query_names
@@ -53,6 +53,11 @@ export async function POST(req: NextRequest) {
   const isBulk = Boolean(type || artist);
   const amountCents = isBulk ? BULK_AUTOPOPULATE_PRICE_CENTS : autoPopulatePriceCents(queryNames.length);
   const storedQueryNames = type ? [`type:${type}`] : artist ? [`artist:${artist}`] : queryNames;
+
+  const problem = await searchProblem(supabase, storedQueryNames);
+  if (problem) {
+    return NextResponse.json({ error: problem }, { status: 400 });
+  }
 
   // Admins skip Stripe entirely — the purchase row is inserted already
   // completed (via the admin client; a regular INSERT can never set
