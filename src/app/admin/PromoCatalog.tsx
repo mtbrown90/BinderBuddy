@@ -101,14 +101,13 @@ function CatalogRow({ card }: { card: SupplementalCard }) {
 export default function PromoCatalog({ cards }: { cards: SupplementalCard[] }) {
   return (
     <div className="mb-8">
-      <h2 className="font-semibold text-sm mb-1">Promo catalog</h2>
       <p className="text-xs text-muted mb-3">
         Cards pokemontcg.io doesn&apos;t list, included automatically in any master set whose search matches them.
         Add one with &quot;Add a card the API is missing&quot; on a master set&apos;s page.
       </p>
       {cards.length === 0 ? (
         <div className="text-muted text-sm text-center py-6 bg-panel border border-border rounded-2xl">
-          No promo cards yet.
+          No custom cards yet.
         </div>
       ) : (
         <div className="flex flex-col gap-2">

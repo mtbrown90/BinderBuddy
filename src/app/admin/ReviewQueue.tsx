@@ -43,7 +43,6 @@ function Decide({ kind, id }: { kind: "art" | "design"; id: string }) {
 export default function ReviewQueue({ art, designs }: { art: HeldArt[]; designs: HeldDesign[] }) {
   return (
     <div className="mb-8">
-      <h2 className="font-semibold text-sm mb-3">Binder review</h2>
       {art.length + designs.length === 0 ? (
         <div className="text-muted text-sm text-center py-6 bg-panel border border-border rounded-2xl">
           Nothing waiting for review.
