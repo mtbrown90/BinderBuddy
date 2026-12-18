@@ -9,9 +9,12 @@ import { Sparkles } from "lucide-react";
 export default function SubscriptionPanel({
   unlimited,
   hasBillingHistory,
+  returnPath,
 }: {
   unlimited: boolean;
   hasBillingHistory: boolean;
+  // Where Stripe sends people back to; defaults to the New master set page.
+  returnPath?: "/upgrade";
 }) {
   const [billingInterval, setBillingInterval] = useState<"month" | "year">("month");
   const [pending, setPending] = useState<"subscription" | "portal" | null>(null);
@@ -82,7 +85,7 @@ export default function SubscriptionPanel({
       </div>
       <button
         onClick={() =>
-          go("/api/stripe/create-subscription-checkout", "subscription", { interval: billingInterval })
+          go("/api/stripe/create-subscription-checkout", "subscription", { interval: billingInterval, returnPath })
         }
         disabled={pending !== null}
         className="flex items-center justify-center gap-1.5 brand-gradient text-[#0b0c14] font-bold rounded-lg py-2.5 disabled:opacity-60"

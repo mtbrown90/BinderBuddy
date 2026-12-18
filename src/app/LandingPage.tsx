@@ -240,8 +240,12 @@ export default function LandingPage() {
                   </li>
                 ))}
               </ul>
-              <Link href="/signup" className={plan.highlight ? primary : secondary}>
-                {plan.highlight ? "Start Free, Upgrade Later" : "Create Free Account"} <ArrowUpRight size={16} />
+              {/* Unlimited goes on to the monthly or yearly choice after signup. */}
+              <Link
+                href={plan.highlight ? "/signup?plan=unlimited" : "/signup"}
+                className={plan.highlight ? primary : secondary}
+              >
+                {plan.highlight ? "Get Unlimited" : "Create Free Account"} <ArrowUpRight size={16} />
               </Link>
             </div>
           ))}

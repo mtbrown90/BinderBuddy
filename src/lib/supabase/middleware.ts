@@ -38,12 +38,15 @@ export async function updateSession(request: NextRequest) {
   if (!user && !isPublicRoute) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
+    // The Unlimited plan's page: log in, then land back on the plan choice.
+    if (request.nextUrl.pathname === "/upgrade") url.search = "?plan=unlimited";
     return NextResponse.redirect(url);
   }
 
   if (user && isAuthRoute) {
     const url = request.nextUrl.clone();
-    url.pathname = "/";
+    url.pathname = request.nextUrl.searchParams.get("plan") === "unlimited" ? "/upgrade" : "/";
+    url.search = "";
     return NextResponse.redirect(url);
   }
 

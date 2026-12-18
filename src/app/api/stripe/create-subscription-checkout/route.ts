@@ -27,15 +27,18 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
 
+  const body = await req.json().catch(() => null);
+  // Only the pages that show the Subscribe panel can be returned to.
+  const returnPath = body?.returnPath === "/upgrade" ? "/upgrade" : "/sets/master/new";
+
   // Admins already have unlimited access without a subscription (see
   // getMasterSetLimitInfo) — the Subscribe panel hides this button for
   // them, but guard the endpoint itself too.
   if (await isCurrentUserAdmin()) {
     const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? req.nextUrl.origin;
-    return NextResponse.json({ url: `${appUrl}/sets/master/new?checkout=success` });
+    return NextResponse.json({ url: `${appUrl}${returnPath}?checkout=success` });
   }
 
-  const body = await req.json().catch(() => null);
   const interval = body?.interval === "year" ? "year" : body?.interval === "month" ? "month" : null;
   if (!interval) {
     return NextResponse.json({ error: "interval must be 'month' or 'year'" }, { status: 400 });
@@ -74,8 +77,8 @@ export async function POST(req: NextRequest) {
       ],
       ...(trialEndSeconds ? { subscription_data: { trial_end: trialEndSeconds } } : {}),
       client_reference_id: user.id,
-      success_url: `${appUrl}/sets/master/new?checkout=success`,
-      cancel_url: `${appUrl}/sets/master/new?checkout=cancelled`,
+      success_url: `${appUrl}${returnPath}?checkout=success`,
+      cancel_url: `${appUrl}${returnPath}?checkout=cancelled`,
     });
 
     return NextResponse.json({ url: session.url });
