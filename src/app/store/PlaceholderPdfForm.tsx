@@ -20,9 +20,11 @@ type Target = "master" | "official";
 export default function PlaceholderPdfForm({
   masterSets,
   officialSets,
+  member,
 }: {
   masterSets: MasterSet[];
   officialSets: OfficialSet[];
+  member: boolean;
 }) {
   const [target, setTarget] = useState<Target>("master");
   const [masterSetId, setMasterSetId] = useState(masterSets[0]?.id ?? NEW_MASTER_SET_VALUE);
@@ -157,8 +159,8 @@ export default function PlaceholderPdfForm({
         A print-ready PDF of card-shaped placeholders for every card still missing from{" "}
         {target === "master" ? "this checklist" : "this set"} — cut them out and slot them into empty
         binder pockets. Color and black &amp; white use the real card art; text-only skips the art
-        entirely. &quot;All 3&quot; unlocks all three as separate downloads for less than buying them
-        one at a time.
+        entirely. &quot;All 3&quot; unlocks all three as separate downloads
+        {member ? "." : " for less than buying them one at a time."}
       </p>
       {error && <p className="text-bad text-sm">{error}</p>}
       <button
@@ -166,7 +168,13 @@ export default function PlaceholderPdfForm({
         disabled={pending}
         className="flex items-center justify-center gap-1.5 brand-gradient text-[#0b0c14] font-bold rounded-lg py-2.5 disabled:opacity-60"
       >
-        <FileDown size={15} /> {pending ? "Starting checkout…" : `Pay $${price} & get placeholder PDF`}
+        <FileDown size={15} /> {member
+          ? pending
+            ? "Preparing…"
+            : "Get placeholder PDF · Free for Members"
+          : pending
+            ? "Starting checkout…"
+            : `Pay $${price} & get placeholder PDF`}
       </button>
     </form>
   );

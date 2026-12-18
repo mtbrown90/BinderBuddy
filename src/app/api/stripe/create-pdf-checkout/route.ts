@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getStripe } from "@/lib/stripe";
 import { PLACEHOLDER_PDF_PRICE_CENTS, PLACEHOLDER_PDF_ALL_STYLES_PRICE_CENTS } from "@/lib/pricing";
-import { isCurrentUserAdmin } from "@/lib/admin";
+import { isCurrentUserMember } from "@/lib/masterSetLimit";
 
 const STYLE_LABELS: Record<string, string> = {
   color: "full color",
@@ -68,10 +68,10 @@ export async function POST(req: NextRequest) {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? req.nextUrl.origin;
   const redirectPath = masterSetId ? `/sets/master/${masterSetId}` : `/sets/${officialSetId}`;
 
-  // Admins skip Stripe entirely — the PDF is generated fresh at download
+  // Members skip Stripe entirely — the PDF is generated fresh at download
   // time regardless (see masterset-pdf/[purchaseId]/route.ts), so there's
   // nothing to fulfill beyond marking the purchase completed.
-  if (await isCurrentUserAdmin()) {
+  if (await isCurrentUserMember(supabase)) {
     const admin = createAdminClient();
     const { error: freeError } = await admin
       .from("masterset_pdf_purchases")
@@ -79,7 +79,7 @@ export async function POST(req: NextRequest) {
     if (freeError) {
       return NextResponse.json({ error: freeError.message }, { status: 500 });
     }
-    return NextResponse.json({ url: `${appUrl}${redirectPath}?checkout=success` });
+    return NextResponse.json({ url: `${appUrl}${redirectPath}?checkout=free` });
   }
 
   const { data: purchase, error } = await supabase
@@ -112,7 +112,6 @@ export async function POST(req: NextRequest) {
         },
       ],
       metadata: { pdfPurchaseId: purchase.id },
-      allow_promotion_codes: true,
       success_url: `${appUrl}${redirectPath}?checkout=success`,
       cancel_url: `${appUrl}${redirectPath}?checkout=cancelled`,
     });

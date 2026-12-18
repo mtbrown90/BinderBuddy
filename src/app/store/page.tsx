@@ -20,10 +20,11 @@ export default async function StorePage() {
     listSets().catch(() => []),
     user
       ? getMasterSetLimitInfo(supabase, user.id)
-      : Promise.resolve({ ownedCount: 0, unlimited: false, canCreateFree: false, hasBillingHistory: false }),
+      : Promise.resolve({ ownedCount: 0, unlimited: false, canCreateFree: false, hasBillingHistory: false, freeUntil: null }),
   ]);
 
   const sets = masterSets ?? [];
+  const member = masterSetLimit.unlimited;
 
   return (
     <div>
@@ -31,7 +32,7 @@ export default async function StorePage() {
         <StoreIcon size={18} className="text-amber" /> Store
       </h1>
       <p className="text-sm text-muted mb-5">
-        Auto-populate a master set&apos;s checklist — pick which one when you buy.
+        Auto-populate a master set&apos;s checklist — pick which one to fill.
       </p>
 
       <div className="flex flex-col gap-5">
@@ -40,25 +41,30 @@ export default async function StorePage() {
             <Sparkles size={14} className="text-teal" /> Unlimited master sets
           </h2>
           <p className="text-xs text-muted mb-3">
-            1 master set is free ({masterSetLimit.ownedCount} owned so far) — beyond that, either buy new ones
-            below (auto-populated, no cap) or subscribe here so every new one is free too.
+            {member
+              ? "Everything in the Store is free with your membership."
+              : `1 master set is free (${masterSetLimit.ownedCount} owned so far). Beyond that, buy new ones below (auto-populated, no cap) or subscribe here and everything in the Store is free.`}
           </p>
-          <SubscriptionPanel unlimited={masterSetLimit.unlimited} hasBillingHistory={masterSetLimit.hasBillingHistory} />
+          <SubscriptionPanel
+            unlimited={masterSetLimit.unlimited}
+            hasBillingHistory={masterSetLimit.hasBillingHistory}
+            freeUntil={masterSetLimit.freeUntil}
+          />
         </div>
 
         <div className="bg-panel border border-border rounded-2xl p-4">
           <h2 className="font-semibold text-sm mb-3">Auto-populate by Pokémon</h2>
-          <PokemonAutoPopulateForm masterSets={sets} />
+          <PokemonAutoPopulateForm masterSets={sets} member={member} />
         </div>
 
         <div className="bg-panel border border-border rounded-2xl p-4">
           <h2 className="font-semibold text-sm mb-3">Auto-populate by type</h2>
-          <TypeAutoPopulateForm masterSets={sets} />
+          <TypeAutoPopulateForm masterSets={sets} member={member} />
         </div>
 
         <div className="bg-panel border border-border rounded-2xl p-4">
           <h2 className="font-semibold text-sm mb-3">Auto-populate by artist</h2>
-          <ArtistAutoPopulateForm masterSets={sets} />
+          <ArtistAutoPopulateForm masterSets={sets} member={member} />
         </div>
 
         <div className="bg-panel border border-border rounded-2xl p-4">
@@ -66,6 +72,7 @@ export default async function StorePage() {
           <PlaceholderPdfForm
             masterSets={sets}
             officialSets={officialSets.map((s) => ({ id: s.id, name: s.name }))}
+            member={member}
           />
         </div>
       </div>

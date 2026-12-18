@@ -8,8 +8,8 @@ import { fulfillMastersetPurchase } from "@/lib/fulfillMastersetPurchase";
 // so this route is excluded from the auth middleware (see src/proxy.ts).
 // This is the only place a purchase is marked completed from a REAL
 // payment; the client never gets to declare its own payment successful.
-// (Admins get the same fulfillment for free — see each create-*-checkout
-// route's own admin bypass, which calls fulfillMastersetPurchase directly.)
+// (Members get the same fulfillment for free — see each create-*-checkout
+// route's own member bypass, which calls fulfillMastersetPurchase directly.)
 export async function POST(req: NextRequest) {
   const signature = req.headers.get("stripe-signature");
   const secret = process.env.STRIPE_WEBHOOK_SECRET;

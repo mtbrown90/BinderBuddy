@@ -233,7 +233,7 @@ export type AdminUserRow = {
   is_admin: boolean;
   is_restricted: boolean;
   banned: boolean;
-  beta_trial_eligible: boolean;
+  trial_ends_at: string | null;
   lifetime_free: boolean;
 };
 

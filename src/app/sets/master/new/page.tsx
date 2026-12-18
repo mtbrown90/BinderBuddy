@@ -22,7 +22,7 @@ export default async function NewMasterSetPage({
   const [limit, { data: masterSets }, officialSets] = await Promise.all([
     user
       ? getMasterSetLimitInfo(supabase, user.id)
-      : Promise.resolve({ ownedCount: 0, unlimited: false, canCreateFree: false, hasBillingHistory: false }),
+      : Promise.resolve({ ownedCount: 0, unlimited: false, canCreateFree: false, hasBillingHistory: false, freeUntil: null }),
     supabase.from("master_sets").select("*").order("name", { ascending: true }).returns<MasterSet[]>(),
     listSets().catch(() => []),
   ]);
@@ -61,10 +61,13 @@ export default async function NewMasterSetPage({
         </div>
 
         <div className="bg-panel border border-border rounded-2xl p-5">
-          <h2 className="font-semibold text-sm mb-3">2. Purchase — buy as many as you want</h2>
+          <h2 className="font-semibold text-sm mb-3">
+            {limit.unlimited ? "2. Auto-fill · Free for Members" : "2. Purchase — buy as many as you want"}
+          </h2>
           <PurchaseMasterSetForm
             masterSets={masterSets ?? []}
             officialSets={officialSets.map((s) => ({ id: s.id, name: s.name }))}
+            member={limit.unlimited}
           />
         </div>
 
@@ -72,7 +75,11 @@ export default async function NewMasterSetPage({
           <h2 className="flex items-center gap-1.5 font-semibold text-sm mb-3">
             <Sparkles size={14} className="text-teal" /> 3. Subscribe for unlimited
           </h2>
-          <SubscriptionPanel unlimited={limit.unlimited} hasBillingHistory={limit.hasBillingHistory} />
+          <SubscriptionPanel
+            unlimited={limit.unlimited}
+            hasBillingHistory={limit.hasBillingHistory}
+            freeUntil={limit.freeUntil}
+          />
         </div>
       </div>
     </div>

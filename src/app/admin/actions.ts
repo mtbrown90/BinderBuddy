@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isCurrentUserAdmin } from "@/lib/admin";
+import { newTrialEnd } from "@/lib/trial";
 import { supplementalCardId } from "@/lib/supplementalCards";
 import { parseCustomCardFields, propagateCardEdit } from "@/lib/customCardEdit";
 
@@ -29,24 +30,23 @@ export async function toggleRestricted(userId: string, restricted: boolean) {
   revalidatePath("/admin");
 }
 
-// Grants (or revokes) eligibility for the beta free-trial period on the
-// unlimited-master-sets subscription — read by create-subscription-checkout
-// at the moment they actually subscribe, not enforced here. Unlike
-// restrict/ban, self-action is allowed (an admin testing the subscribe
-// flow on their own account is a normal thing to want, not a mistake to
-// guard against).
-export async function toggleBetaTrialEligible(userId: string, eligible: boolean) {
+// Gives (or takes back) 3 months free, starting now: no checkout, no card,
+// and it simply ends. Read by getMasterSetLimitInfo. Unlike restrict/ban,
+// self-action is allowed.
+export async function toggleFreeTrial(userId: string, enabled: boolean) {
   if (!(await isCurrentUserAdmin())) throw new Error("Admins only");
 
   const admin = createAdminClient();
-  const { error } = await admin.from("profiles").update({ beta_trial_eligible: eligible }).eq("id", userId);
+  const { error } = await admin.auth.admin.updateUserById(userId, {
+    app_metadata: { trial_ends_at: enabled ? newTrialEnd() : null },
+  });
   if (error) throw new Error(error.message);
 
   revalidatePath("/admin");
 }
 
-// Permanent, no-billing unlimited access — an alternative to the beta
-// trial above rather than a step toward one: granting this takes effect
+// Permanent, no-billing unlimited access — an alternative to the 3 months
+// above: granting this takes effect
 // immediately (read by getMasterSetLimitInfo), there's no checkout and
 // nothing ever bills. Self-action allowed, same reasoning as the trial.
 export async function toggleLifetimeFree(userId: string, enabled: boolean) {

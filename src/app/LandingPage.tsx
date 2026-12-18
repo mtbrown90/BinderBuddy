@@ -252,7 +252,7 @@ export default function LandingPage() {
         </div>
         <p className="text-xs text-muted max-w-3xl">
           Also sold one at a time: auto-filled Master Sets from $2.99 (each adds a binder) and Master Set placeholder PDFs from
-          $2.00.
+          $2.00. Both are free for Unlimited members.
         </p>
       </section>
 

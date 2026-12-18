@@ -4,7 +4,12 @@ import { createClient } from "@/lib/supabase/server";
 import { getMasterSetLimitInfo } from "@/lib/masterSetLimit";
 import SubscriptionPanel from "@/components/SubscriptionPanel";
 
-const PERKS = ["Unlimited Master Sets", "Unlimited binders", "Unlimited binder placeholders"];
+const PERKS = [
+  "Unlimited Master Sets",
+  "Free auto-fill and placeholder PDFs",
+  "Unlimited binders",
+  "Unlimited binder placeholders",
+];
 
 // Where the landing page's Unlimited plan leads: pick monthly or yearly, then
 // Stripe checkout. Logged-out visitors are sent to log in first (see
@@ -17,7 +22,7 @@ export default async function UpgradePage({ searchParams }: { searchParams: Prom
   } = await supabase.auth.getUser();
   const limit = user
     ? await getMasterSetLimitInfo(supabase, user.id)
-    : { ownedCount: 0, unlimited: false, canCreateFree: false, hasBillingHistory: false };
+    : { ownedCount: 0, unlimited: false, canCreateFree: false, hasBillingHistory: false, freeUntil: null };
 
   return (
     <div className="max-w-md mx-auto mt-6 flex flex-col gap-5">
@@ -51,6 +56,7 @@ export default async function UpgradePage({ searchParams }: { searchParams: Prom
           unlimited={limit.unlimited}
           hasBillingHistory={limit.hasBillingHistory}
           returnPath="/upgrade"
+          freeUntil={limit.freeUntil}
         />
       </div>
 

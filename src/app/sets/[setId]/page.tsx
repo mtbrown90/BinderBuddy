@@ -103,6 +103,11 @@ export default async function SetDetailPage({
         </div>
       </div>
 
+      {checkout === "free" && (
+        <div className="bg-panel-2 border border-teal/40 text-sm rounded-xl px-4 py-3 mb-5">
+          Your placeholder PDF is ready below. Free for Members, so you weren&apos;t charged.
+        </div>
+      )}
       {checkout === "success" && (
         <div className="bg-panel-2 border border-teal/40 text-sm rounded-xl px-4 py-3 mb-5">
           Payment received — your placeholder PDF download will appear below shortly. Refresh to check.

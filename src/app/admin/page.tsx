@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { isCurrentUserAdmin } from "@/lib/admin";
+import { activeTrialEnd } from "@/lib/trial";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { AdminUserRow } from "@/types";
 import { listSupplementalCards } from "@/lib/supplementalCards";
@@ -16,7 +17,7 @@ export default async function AdminPage() {
     admin.auth.admin.listUsers(),
     admin
       .from("profiles")
-      .select("id, username, is_admin, is_restricted, beta_trial_eligible, lifetime_free, created_at"),
+      .select("id, username, is_admin, is_restricted, lifetime_free, created_at"),
   ]);
 
   if (authError || profileError) {
@@ -39,7 +40,7 @@ export default async function AdminPage() {
       is_admin: profile?.is_admin ?? false,
       is_restricted: profile?.is_restricted ?? false,
       banned: Boolean(u.banned_until),
-      beta_trial_eligible: profile?.beta_trial_eligible ?? false,
+      trial_ends_at: activeTrialEnd(u.app_metadata),
       lifetime_free: profile?.lifetime_free ?? false,
     };
   });

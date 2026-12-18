@@ -12,7 +12,13 @@ import { resolveMasterSetId } from "./resolveMasterSetId";
 // in white.
 const DARK_TEXT_TYPES = new Set<PokemonType>(["Colorless", "Fairy", "Lightning"]);
 
-export default function TypeAutoPopulateForm({ masterSets }: { masterSets: MasterSet[] }) {
+export default function TypeAutoPopulateForm({
+  masterSets,
+  member,
+}: {
+  masterSets: MasterSet[];
+  member: boolean;
+}) {
   const [masterSetId, setMasterSetId] = useState(masterSets[0]?.id ?? NEW_MASTER_SET_VALUE);
   const [newMasterSetName, setNewMasterSetName] = useState("");
   const [type, setType] = useState<PokemonType>(POKEMON_TYPES[0]);
@@ -96,7 +102,13 @@ export default function TypeAutoPopulateForm({ masterSets }: { masterSets: Maste
         disabled={pending}
         className="flex items-center justify-center gap-1.5 brand-gradient text-[#0b0c14] font-bold rounded-lg py-2.5 disabled:opacity-60"
       >
-        <Zap size={15} /> {pending ? "Starting checkout…" : `Pay $${price} & add every ${type} card`}
+        <Zap size={15} /> {member
+          ? pending
+            ? "Adding cards…"
+            : `Add every ${type} card · Free for Members`
+          : pending
+            ? "Starting checkout…"
+            : `Pay $${price} & add every ${type} card`}
       </button>
     </form>
   );

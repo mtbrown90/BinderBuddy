@@ -8,7 +8,13 @@ import MasterSetSelect, { NEW_MASTER_SET_VALUE } from "./MasterSetSelect";
 import { resolveMasterSetId } from "./resolveMasterSetId";
 import { checkSearch } from "./actions";
 
-export default function ArtistAutoPopulateForm({ masterSets }: { masterSets: MasterSet[] }) {
+export default function ArtistAutoPopulateForm({
+  masterSets,
+  member,
+}: {
+  masterSets: MasterSet[];
+  member: boolean;
+}) {
   const [masterSetId, setMasterSetId] = useState(masterSets[0]?.id ?? NEW_MASTER_SET_VALUE);
   const [newMasterSetName, setNewMasterSetName] = useState("");
   const [artist, setArtist] = useState("");
@@ -91,7 +97,13 @@ export default function ArtistAutoPopulateForm({ masterSets }: { masterSets: Mas
         className="flex items-center justify-center gap-1.5 brand-gradient text-[#0b0c14] font-bold rounded-lg py-2.5 disabled:opacity-60"
       >
         <Palette size={15} />{" "}
-        {pending ? "Starting checkout…" : `Pay $${price} & add every card by this artist`}
+        {member
+          ? pending
+            ? "Adding cards…"
+            : "Add every card by this artist · Free for Members"
+          : pending
+            ? "Starting checkout…"
+            : `Pay $${price} & add every card by this artist`}
       </button>
     </form>
   );

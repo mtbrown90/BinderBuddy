@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Sparkles } from "lucide-react";
+import { formatTrialEnd } from "@/lib/trial";
 
 // Shared between /sets/master/new (paywall) and /store (persistent
 // management) — subscribing, and managing an existing subscription via
@@ -10,11 +11,13 @@ export default function SubscriptionPanel({
   unlimited,
   hasBillingHistory,
   returnPath,
+  freeUntil,
 }: {
   unlimited: boolean;
   hasBillingHistory: boolean;
   // Where Stripe sends people back to; defaults to the New master set page.
   returnPath?: "/upgrade";
+  freeUntil?: string | null;
 }) {
   const [billingInterval, setBillingInterval] = useState<"month" | "year">("month");
   const [pending, setPending] = useState<"subscription" | "portal" | null>(null);
@@ -45,7 +48,9 @@ export default function SubscriptionPanel({
   if (unlimited) {
     return (
       <div className="flex flex-col gap-2">
-        <p className="text-sm text-muted">You have unlimited master sets.</p>
+        <p className="text-sm text-muted">
+          You have unlimited master sets{freeUntil ? `, free until ${formatTrialEnd(freeUntil)}` : ""}.
+        </p>
         {error && <p className="text-bad text-sm">{error}</p>}
         {hasBillingHistory && (
           <button
@@ -92,6 +97,9 @@ export default function SubscriptionPanel({
       >
         <Sparkles size={15} /> {pending === "subscription" ? "Starting checkout…" : "Subscribe for unlimited"}
       </button>
+      {!hasBillingHistory && (
+        <p className="text-[11px] text-muted">Have a code? Choose monthly and enter it at checkout.</p>
+      )}
       {hasBillingHistory && (
         <button
           onClick={() => go("/api/stripe/create-portal-session", "portal")}

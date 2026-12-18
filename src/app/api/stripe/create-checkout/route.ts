@@ -4,7 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getStripe } from "@/lib/stripe";
 import { autoPopulatePriceCents, BULK_AUTOPOPULATE_PRICE_CENTS } from "@/lib/pricing";
 import { POKEMON_TYPES } from "@/lib/pokemontcg";
-import { isCurrentUserAdmin } from "@/lib/admin";
+import { isCurrentUserMember } from "@/lib/masterSetLimit";
 import { fulfillMastersetPurchase, searchProblem } from "@/lib/fulfillMastersetPurchase";
 
 // A purchase is one of: a list of Pokémon names, a single energy type, or a
@@ -59,11 +59,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: problem }, { status: 400 });
   }
 
-  // Admins skip Stripe entirely — the purchase row is inserted already
+  // Members skip Stripe entirely — the purchase row is inserted already
   // completed (via the admin client; a regular INSERT can never set
   // status itself) and fulfilled synchronously, same work the webhook
   // would otherwise do after a real payment.
-  if (await isCurrentUserAdmin()) {
+  if (await isCurrentUserMember(supabase)) {
     const admin = createAdminClient();
     const { data: freePurchase, error: freeError } = await admin
       .from("masterset_purchases")
@@ -82,7 +82,7 @@ export async function POST(req: NextRequest) {
     }
     await fulfillMastersetPurchase(admin, masterSetId, storedQueryNames);
     const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? req.nextUrl.origin;
-    return NextResponse.json({ url: `${appUrl}/sets/master/${masterSetId}?checkout=success` });
+    return NextResponse.json({ url: `${appUrl}/sets/master/${masterSetId}?checkout=free` });
   }
 
   const productDescription = type
@@ -126,7 +126,6 @@ export async function POST(req: NextRequest) {
         },
       ],
       metadata: { purchaseId: purchase.id },
-      allow_promotion_codes: true,
       success_url: `${appUrl}/sets/master/${masterSetId}?checkout=success`,
       cancel_url: `${appUrl}/sets/master/${masterSetId}?checkout=cancelled`,
     });

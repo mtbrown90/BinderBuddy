@@ -3,16 +3,17 @@
 import { useMemo, useState, useTransition } from "react";
 import { Search, ShieldCheck, ShieldOff, Ban, Undo2, Sparkles, Infinity as InfinityIcon } from "lucide-react";
 import type { AdminUserRow } from "@/types";
-import { toggleRestricted, toggleBan, toggleBetaTrialEligible, toggleLifetimeFree } from "./actions";
+import { toggleRestricted, toggleBan, toggleFreeTrial, toggleLifetimeFree } from "./actions";
+import { formatTrialEnd } from "@/lib/trial";
 
-type BadgeTone = "admin" | "restricted" | "banned" | "beta" | "lifetime";
+type BadgeTone = "admin" | "restricted" | "banned" | "trial" | "lifetime";
 
 function Badge({ label, tone }: { label: string; tone: BadgeTone }) {
   const styles: Record<BadgeTone, string> = {
     admin: "bg-panel-2 text-teal border-teal/40",
     restricted: "bg-panel-2 text-amber border-amber/40",
     banned: "bg-panel-2 text-bad border-bad/40",
-    beta: "bg-panel-2 text-teal border-teal/40",
+    trial: "bg-panel-2 text-teal border-teal/40",
     lifetime: "bg-panel-2 text-teal border-teal/40",
   };
   return (
@@ -50,11 +51,11 @@ function UserRow({ user }: { user: AdminUserRow }) {
     });
   }
 
-  function handleToggleBetaTrial() {
+  function handleToggleFreeTrial() {
     setError(null);
     startTransition(async () => {
       try {
-        await toggleBetaTrialEligible(user.id, !user.beta_trial_eligible);
+        await toggleFreeTrial(user.id, !user.trial_ends_at);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Something went wrong.");
       }
@@ -81,7 +82,7 @@ function UserRow({ user }: { user: AdminUserRow }) {
             {user.is_admin && <Badge label="Admin" tone="admin" />}
             {user.is_restricted && <Badge label="Restricted" tone="restricted" />}
             {user.banned && <Badge label="Banned" tone="banned" />}
-            {user.beta_trial_eligible && <Badge label="Beta trial" tone="beta" />}
+            {user.trial_ends_at && <Badge label={`Free until ${formatTrialEnd(user.trial_ends_at)}`} tone="trial" />}
             {user.lifetime_free && <Badge label="Lifetime free" tone="lifetime" />}
           </div>
           <div className="text-xs text-muted truncate">{user.email ?? "—"}</div>
@@ -95,11 +96,11 @@ function UserRow({ user }: { user: AdminUserRow }) {
 
       <div className="flex flex-wrap items-center gap-3 mt-3 pt-3 border-t border-border">
         <button
-          onClick={handleToggleBetaTrial}
+          onClick={handleToggleFreeTrial}
           disabled={pending}
           className="flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-ink disabled:opacity-60"
         >
-          <Sparkles size={13} /> {user.beta_trial_eligible ? "Revoke beta trial" : "Grant beta trial"}
+          <Sparkles size={13} /> {user.trial_ends_at ? "Revoke 3 months free" : "Grant 3 months free"}
         </button>
 
         <button

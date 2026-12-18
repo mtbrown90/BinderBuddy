@@ -24,9 +24,11 @@ type Mode = "name" | "type" | "artist" | "pdf";
 export default function PurchaseMasterSetForm({
   masterSets,
   officialSets,
+  member,
 }: {
   masterSets: MasterSet[];
   officialSets: { id: string; name: string }[];
+  member: boolean;
 }) {
   const [mode, setMode] = useState<Mode>("name");
   const [newMasterSetName, setNewMasterSetName] = useState("");
@@ -124,7 +126,7 @@ export default function PurchaseMasterSetForm({
       </label>
 
       {mode === "pdf" ? (
-        <PlaceholderPdfForm masterSets={masterSets} officialSets={officialSets} />
+        <PlaceholderPdfForm masterSets={masterSets} officialSets={officialSets} member={member} />
       ) : (
         <form onSubmit={handleSubmit} className="flex flex-col gap-3">
           <label className="flex flex-col gap-1.5 text-xs text-muted">
@@ -150,7 +152,7 @@ export default function PurchaseMasterSetForm({
               </label>
               <p className="text-[11px] text-muted -mt-1">
                 Keywords like Tag Team, Shiny, Gold Star, Mega or Illustration Rare work too. Separate
-                searches with commas. 1: $2.99 · 2: $4.99 · 3: $5.99 · each one after that: +$1.00.
+                searches with commas.{!member && " 1: $2.99 · 2: $4.99 · 3: $5.99 · each one after that: +$1.00."}
               </p>
             </>
           )}
@@ -212,7 +214,13 @@ export default function PurchaseMasterSetForm({
             disabled={pending}
             className="flex items-center justify-center gap-1.5 brand-gradient text-[#0b0c14] font-bold rounded-lg py-2.5 disabled:opacity-60"
           >
-            <Sparkles size={15} /> {pending ? "Starting checkout…" : `Pay $${price} & create it`}
+            <Sparkles size={15} /> {member
+              ? pending
+                ? "Creating…"
+                : "Create it · Free for Members"
+              : pending
+                ? "Starting checkout…"
+                : `Pay $${price} & create it`}
           </button>
         </form>
       )}

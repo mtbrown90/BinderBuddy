@@ -8,7 +8,13 @@ import MasterSetSelect, { NEW_MASTER_SET_VALUE } from "./MasterSetSelect";
 import { resolveMasterSetId } from "./resolveMasterSetId";
 import { checkSearch } from "./actions";
 
-export default function PokemonAutoPopulateForm({ masterSets }: { masterSets: MasterSet[] }) {
+export default function PokemonAutoPopulateForm({
+  masterSets,
+  member,
+}: {
+  masterSets: MasterSet[];
+  member: boolean;
+}) {
   const [masterSetId, setMasterSetId] = useState(masterSets[0]?.id ?? NEW_MASTER_SET_VALUE);
   const [newMasterSetName, setNewMasterSetName] = useState("");
   const [names, setNames] = useState("");
@@ -89,7 +95,7 @@ export default function PokemonAutoPopulateForm({ masterSets }: { masterSets: Ma
       </label>
       <p className="text-[11px] text-muted -mt-1">
         Keywords like Tag Team, Shiny, Gold Star, Mega or Illustration Rare work too. Separate searches
-        with commas. 1: $2.99 · 2: $4.99 · 3: $5.99 · each one after that: +$1.00.
+        with commas.{!member && " 1: $2.99 · 2: $4.99 · 3: $5.99 · each one after that: +$1.00."}
       </p>
       {error && <p className="text-bad text-sm">{error}</p>}
       <button
@@ -97,7 +103,13 @@ export default function PokemonAutoPopulateForm({ masterSets }: { masterSets: Ma
         disabled={pending}
         className="flex items-center justify-center gap-1.5 brand-gradient text-[#0b0c14] font-bold rounded-lg py-2.5 disabled:opacity-60"
       >
-        <Sparkles size={15} /> {pending ? "Starting checkout…" : `Pay $${price} & auto-populate`}
+        <Sparkles size={15} /> {member
+          ? pending
+            ? "Adding cards…"
+            : "Auto-populate · Free for Members"
+          : pending
+            ? "Starting checkout…"
+            : `Pay $${price} & auto-populate`}
       </button>
     </form>
   );

@@ -79,6 +79,11 @@ export default async function MasterSetDetailPage({
       </div>
       {masterSet.description && <p className="text-sm text-muted mb-4">{masterSet.description}</p>}
 
+      {checkout === "free" && (
+        <div className="bg-panel-2 border border-teal/40 text-sm rounded-xl px-4 py-3 mb-5">
+          Done. Free for Members, so you weren&apos;t charged.
+        </div>
+      )}
       {checkout === "success" && (
         <div className="bg-panel-2 border border-teal/40 text-sm rounded-xl px-4 py-3 mb-5">
           Payment received — for an auto-populate purchase, your cards are being added now (small

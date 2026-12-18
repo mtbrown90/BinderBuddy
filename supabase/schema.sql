@@ -578,7 +578,7 @@ create policy "read cards marked for trade" on collection_entries
 create policy "read own purchases" on masterset_purchases
   for select using (auth.uid() = user_id);
 create policy "create own purchases" on masterset_purchases
-  for insert with check (auth.uid() = user_id);
+  for insert with check (auth.uid() = user_id and status = 'pending');
 
 create policy "read supplemental cards" on supplemental_cards
   for select to authenticated using (true);
@@ -586,7 +586,7 @@ create policy "read supplemental cards" on supplemental_cards
 create policy "read own pdf purchases" on masterset_pdf_purchases
   for select using (auth.uid() = user_id);
 create policy "create own pdf purchases" on masterset_pdf_purchases
-  for insert with check (auth.uid() = user_id);
+  for insert with check (auth.uid() = user_id and status = 'pending');
 
 create policy "read categories" on discussion_categories
   for select using (true);

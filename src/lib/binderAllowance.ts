@@ -14,7 +14,10 @@ export async function getBinderAllowance(
       .from("masterset_purchases")
       .select("id", { count: "exact", head: true })
       .eq("user_id", userId)
-      .eq("status", "completed"),
+      .eq("status", "completed")
+      // Free member fills don't count, or they would leave extra binders
+      // behind after a membership ends.
+      .gt("amount_cents", 0),
     supabase.from("binders").select("id", { count: "exact", head: true }).eq("user_id", userId),
   ]);
   const allowed = 1 + (purchases ?? 0);
