@@ -42,7 +42,7 @@ const PLANS = [
     name: "Unlimited",
     price: "$4.99",
     note: "Per Month, Or $49.99 A Year",
-    items: ["Everything Is Free", "Unlimited Master Sets", "Unlimited Binders", "Print Your Michi Artwork"],
+    items: ["Everything Is Free", "Unlimited Master Sets", "Unlimited Binders", "Unlimited Binder Placeholders"],
     highlight: true,
   },
 ];
@@ -251,7 +251,7 @@ export default function LandingPage() {
           ))}
         </div>
         <p className="text-xs text-muted max-w-3xl">
-          Also sold one at a time: auto-filled Master Sets from $2.99 (each adds a binder) and placeholder PDFs from
+          Also sold one at a time: auto-filled Master Sets from $2.99 (each adds a binder) and Master Set placeholder PDFs from
           $2.00.
         </p>
       </section>

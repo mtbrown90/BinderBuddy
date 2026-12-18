@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getMasterSetLimitInfo } from "@/lib/masterSetLimit";
 import SubscriptionPanel from "@/components/SubscriptionPanel";
 
-const PERKS = ["Unlimited Master Sets", "Unlimited binders", "Print your Michi artwork"];
+const PERKS = ["Unlimited Master Sets", "Unlimited binders", "Unlimited binder placeholders"];
 
 // Where the landing page's Unlimited plan leads: pick monthly or yearly, then
 // Stripe checkout. Logged-out visitors are sent to log in first (see
