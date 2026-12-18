@@ -741,27 +741,33 @@ create function append_prices(p_day date, p_rows jsonb) returns void as $$
     where price_history.days[cardinality(price_history.days)] < p_day;
 $$ language sql;
 
--- Thins points older than 90 days down to one a week.
-create function thin_price_history() returns void as $$
+-- Thins points older than about 90 days down to one a week, one range of
+-- products per call (the whole table at once times out).
+create function thin_price_history(p_from integer, p_to integer) returns integer as $$
+declare
+  cutoff date := date_trunc('week', current_date)::date - 90;
+  changed integer;
+begin
+  -- Points older than the cutoff are kept one a week (Thursdays).
   update price_history h set (days, prices) = (
     select array_agg(p.d order by p.d), array_agg(p.v order by p.d)
     from unnest(h.days, h.prices) as p(d, v)
-    where p.d >= current_date - 90 or extract(isodow from p.d) = 4
+    where p.d >= cutoff or extract(isodow from p.d) = 4
   )
-  where exists (
-    select 1 from unnest(h.days) d where d < current_date - 90 and extract(isodow from d) <> 4
-  )
-  -- never empty a series
-  and exists (
-    select 1 from unnest(h.days) d where d >= current_date - 90 or extract(isodow from d) = 4
-  );
-$$ language sql;
+  where h.product_id between p_from and p_to
+    and exists (select 1 from unnest(h.days) d where d < cutoff and extract(isodow from d) <> 4)
+    -- never empty a series
+    and exists (select 1 from unnest(h.days) d where d >= cutoff or extract(isodow from d) = 4);
+  get diagnostics changed = row_count;
+  return changed;
+end;
+$$ language plpgsql;
 
 -- Only the sync may change prices.
 revoke execute on function append_prices(date, jsonb) from public, anon, authenticated;
-revoke execute on function thin_price_history() from public, anon, authenticated;
+revoke execute on function thin_price_history(integer, integer) from public, anon, authenticated;
 grant execute on function append_prices(date, jsonb) to service_role;
-grant execute on function thin_price_history() to service_role;
+grant execute on function thin_price_history(integer, integer) to service_role;
 
 -- ---------- Binder planner ----------
 create table binders (

@@ -387,7 +387,21 @@ if (WRITE) {
     const { error } = await db.rpc("append_prices", { p_day: day, p_rows: unique.slice(i, i + 2000) });
     if (error) throw new Error("append_prices: " + error.message);
   }
-  const { error } = await db.rpc("thin_price_history");
-  if (error) throw new Error("thin_price_history: " + error.message);
   console.log(`added ${unique.length} price points for ${day}`);
+
+  // Trim old history a slice of products at a time: the whole table at once
+  // runs past Supabase's statement time limit. The slices leave no gaps, so
+  // products no longer listed are trimmed too.
+  const ids = [...new Set(unique.map((p) => p.id))].sort((a, b) => a - b);
+  const SLICE = 1000;
+  let trimmed = 0;
+  for (let i = 0; i < ids.length; i += SLICE) {
+    const { data, error } = await db.rpc("thin_price_history", {
+      p_from: i === 0 ? 0 : ids[i],
+      p_to: i + SLICE < ids.length ? ids[i + SLICE] - 1 : 2147483647,
+    });
+    if (error) throw new Error("thin_price_history: " + error.message);
+    trimmed += data;
+  }
+  console.log(`trimmed old history on ${trimmed} price series`);
 }
